@@ -33,9 +33,12 @@ describe("Injection grammar generation", () => {
     assert.equal(yamlObj.scopeName, "source.yaml.injection");
     assert.equal(yamlObj.patterns[0].begin, "#\\s*embedded-languages\\s*$");
     assert.equal(mdObj.scopeName, "text.html.markdown.injection");
+    assert.ok(
+      mdObj.injectionSelector.includes("L:meta.embedded.block.markdown"),
+    );
     assert.equal(
       mdObj.patterns[1].match,
-      "(^|\\G)\\s*(<!--\\s*embedded-languages\\s*-->)",
+      "(^|\\G)(?:[ ]{0,3}(?:>[ ]?)+)?\\s*(<!--\\s*embedded-languages\\s*-->)",
     );
     assert.ok(mdObj.patterns[1].captures[2]);
   });

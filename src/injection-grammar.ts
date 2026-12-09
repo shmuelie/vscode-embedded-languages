@@ -125,27 +125,28 @@ export class MarkdownInjectionGrammar extends InjectionGrammar {
 
   #getDirectivePatterns() {
     const entries = Object.entries(this.languages);
+    const quotePrefix = "(?:[ ]{0,3}(?:>[ ]?)+)?";
     return [
       {
-        match: `(^|\\G)\\s*(<!--\\s*${packageJson.name}\\s*-->)`,
+        match: `(^|\\G)${quotePrefix}\\s*(<!--\\s*${packageJson.name}\\s*-->)`,
         captures: {
           2: { name: "entity.name.type.markdown" },
         },
       },
       ...entries.map(([id, { name, scopeName }]) => ({
-        begin: `(^|\\G)\\s*(<!--\\s*${packageJson.name}\\s*:\\s*(?i:${id})\\s*-->)`,
+        begin: `(^|\\G)${quotePrefix}\\s*(<!--\\s*${packageJson.name}\\s*:\\s*(?i:${id})\\s*-->)`,
         beginCaptures: {
           2: { name: "entity.name.type.markdown" },
         },
-        end: `(?=(?:^|\\G)\\s*<!--\\s*${packageJson.name}(?:\\s*:|\\s*-->))`,
+        end: `(?=(?:^|\\G)${quotePrefix}\\s*<!--\\s*${packageJson.name}(?:\\s*:|\\s*-->))`,
         patterns: [
           { include: "#fenced-code-blocks" },
           {
-            begin: "(^|\\G)(\\s*)(`{3,}|~{3,})\\s*$",
+            begin: `(^|\\G)${quotePrefix}(\\s*)(\`{3,}|~{3,})\\s*$`,
             beginCaptures: {
               3: { name: "punctuation.definition.markdown" },
             },
-            end: "(^|\\G)(\\2|\\s{0,3})(\\3)\\s*$",
+            end: `(^|\\G)${quotePrefix}(\\2|\\s{0,3})(\\3)\\s*$`,
             endCaptures: {
               3: { name: "punctuation.definition.markdown" },
             },
@@ -154,8 +155,8 @@ export class MarkdownInjectionGrammar extends InjectionGrammar {
             patterns: [{ include: scopeName }],
           },
           {
-            begin: "(^|\\G)([ ]{4}|\\t)",
-            while: "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
+            begin: `(^|\\G)${quotePrefix}([ ]{4}|\\t)`,
+            while: `(^|\\G)${quotePrefix}([ ]{4}|\\t|[ \\t]*$)`,
             name: "markup.raw.block.markdown",
             contentName: `${this.embeddedScopeNamePrefix}.${getEmbeddedScopeSuffix(name)}`,
             patterns: [{ include: scopeName }],
@@ -167,9 +168,11 @@ export class MarkdownInjectionGrammar extends InjectionGrammar {
   }
 
   valueOf() {
+    const exclusions =
+      "-markup.fenced_code.block.markdown -markup.raw.block.markdown -markup.inline.raw -comment.block.html";
     return {
       scopeName: this.scopeName,
-      injectionSelector: `L:${this.injectionScopeName} -markup.fenced_code.block.markdown -markup.raw.block.markdown -markup.inline.raw -comment.block.html`,
+      injectionSelector: `L:${this.injectionScopeName} ${exclusions}, L:meta.embedded.block.markdown ${exclusions}`,
       patterns: [
         { include: "#fenced-code-blocks" },
         ...this.#getDirectivePatterns(),

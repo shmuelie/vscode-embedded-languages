@@ -97,6 +97,7 @@ export function parseLanguageFeaturesConfig(
     navigation: pick("navigation"),
     codeActions: pick("codeActions"),
     inlayHints: pick("inlayHints"),
+    semanticTokens: pick("semanticTokens"),
     diagnostics: pick("diagnostics"),
   };
 }

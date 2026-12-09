@@ -10,10 +10,13 @@ const { LANGUAGES } = require("../../src/constants");
 const { parseRegions } = require("../../src/regions");
 const { parseLanguages } = require("../../src/utils");
 const {
+  SemanticTokenLegendRegistry,
   commandReferencesVirtualUri,
+  decodeAndRemapSemanticTokens,
   isAllowedNavigationUri,
   mapCodeActionEditEntries,
   mapCompletionData,
+  sortSemanticTokens,
 } = require("../../src/mappers");
 
 const parsedLanguages = parseLanguages(LANGUAGES);
@@ -162,6 +165,78 @@ describe("Language feature mappers", () => {
         virtualUri,
       ),
       true,
+    );
+  });
+
+  it("expands SemanticTokenLegendRegistry dynamically and caps modifiers at 32", () => {
+    const registry = new SemanticTokenLegendRegistry();
+    const initialTypes = registry.tokenTypes.length;
+    assert.equal(registry.ensureLegend(["variable"], ["readonly"]), false);
+    assert.equal(registry.ensureLegend(["customType"], ["customMod"]), true);
+    assert.equal(registry.tokenTypes.length, initialTypes + 1);
+    assert.equal(registry.getTypeIndex("customType"), initialTypes);
+
+    const overflowMods = Array.from({ length: 40 }, (_, i) => `extraMod${i}`);
+    registry.ensureLegend([], overflowMods);
+    assert.equal(registry.tokenModifiers.length, 32);
+  });
+
+  it("decodes, remaps, filters, and sorts semantic tokens across nested regions", () => {
+    const doc = ["```yaml", "run: | # ts", "  const val = 1;", "```"].join(
+      "\n",
+    );
+    const regions = parseRegions(doc, "markdown", parsedLanguages);
+    const yamlRegion = regions.find((r) => r.languageId === "yaml");
+    const tsRegion = regions.find((r) => r.languageId === "typescript");
+    assert.ok(yamlRegion && tsRegion);
+
+    const registry = new SemanticTokenLegendRegistry();
+    // Token 1 on virtual line 0 col 6 len 3 ("val"): variable (idx 8) + readonly (bit 2 = 4)
+    // Token 2 on virtual line 0 col 12 len 1 ("1"): number (idx 19) + 0
+    const tsTokens = decodeAndRemapSemanticTokens(
+      [0, 6, 3, 0, 1, 0, 6, 1, 1, 0],
+      ["variable", "number"],
+      ["readonly"],
+      registry,
+      tsRegion,
+      regions,
+    );
+    assert.equal(tsTokens.length, 2);
+    assert.deepEqual(tsTokens[0], {
+      line: 2,
+      character: 8,
+      length: 3,
+      tokenTypeIndex: registry.getTypeIndex("variable"),
+      tokenModifiersBitmask: 1 << registry.getModifierIndex("readonly"),
+    });
+    assert.deepEqual(tsTokens[1], {
+      line: 2,
+      character: 14,
+      length: 1,
+      tokenTypeIndex: registry.getTypeIndex("number"),
+      tokenModifiersBitmask: 0,
+    });
+
+    // Token emitted by outer YAML region on line 2 (which belongs to inner tsRegion) is suppressed
+    const yamlTokens = decodeAndRemapSemanticTokens(
+      [0, 0, 3, 0, 0, 1, 2, 5, 0, 0],
+      ["property"],
+      [],
+      registry,
+      yamlRegion,
+      regions,
+    );
+    assert.equal(yamlTokens.length, 1);
+    assert.equal(yamlTokens[0].line, 1);
+
+    const sorted = sortSemanticTokens([...tsTokens, ...yamlTokens]);
+    assert.deepEqual(
+      sorted.map((t) => [t.line, t.character]),
+      [
+        [1, 0],
+        [2, 8],
+        [2, 14],
+      ],
     );
   });
 });

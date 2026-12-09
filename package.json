@@ -339,6 +339,11 @@
               "default": true,
               "description": "Forward inlay hints inside embedded sections"
             },
+            "semanticTokens": {
+              "type": "boolean",
+              "default": true,
+              "description": "Forward semantic highlighting tokens inside embedded sections"
+            },
             "diagnostics": {
               "type": "boolean",
               "default": true,
@@ -354,6 +359,7 @@
             "navigation": true,
             "codeActions": true,
             "inlayHints": true,
+            "semanticTokens": true,
             "diagnostics": true
           },
           "description": "Configure interactive language features forwarded into embedded YAML and Markdown sections."

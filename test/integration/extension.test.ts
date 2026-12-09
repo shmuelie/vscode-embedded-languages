@@ -87,6 +87,25 @@ suite("Embedded Languages Extension Host", () => {
     assert.equal(defUri.toString(), doc.uri.toString());
     assert.equal(defRange.start.line, 3);
 
+    const rangeTokens = await waitFor(
+      () =>
+        vscode.commands.executeCommand<vscode.SemanticTokens>(
+          "vscode.provideDocumentRangeSemanticTokens",
+          doc.uri,
+          new vscode.Range(3, 0, 5, 20),
+        ),
+      (res) => Boolean(res && res.data.length > 0),
+    );
+    assert.ok(
+      rangeTokens && rangeTokens.data.length > 0,
+      "Expected semantic tokens inside Markdown ts block",
+    );
+    assert.equal(
+      rangeTokens.data[0],
+      3,
+      "Expected first semantic token to be remapped to host line 3",
+    );
+
     const virtualDoc = await waitFor(
       () =>
         vscode.workspace.textDocuments.find(
@@ -150,6 +169,23 @@ suite("Embedded Languages Extension Host", () => {
     assert.ok(
       hovers && hovers.length > 0,
       "Expected hover inside YAML ts block scalar under tempFiles strategy",
+    );
+
+    const yamlTokens = await waitFor(
+      () =>
+        vscode.commands.executeCommand<vscode.SemanticTokens>(
+          "vscode.provideDocumentSemanticTokens",
+          doc.uri,
+        ),
+      (res) => Boolean(res && res.data.length > 0),
+    );
+    assert.ok(
+      yamlTokens && yamlTokens.data.length > 0,
+      "Expected semantic tokens inside YAML ts block scalar",
+    );
+    assert.ok(
+      yamlTokens.data[0] >= 1 && yamlTokens.data[1] >= 2,
+      "Expected YAML semantic token coordinates to include line offset and block-scalar indentation",
     );
 
     const config = vscode.workspace.getConfiguration("embedded-languages");

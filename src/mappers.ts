@@ -2,10 +2,16 @@ import {
   EmbeddedRegion,
   Range,
   TextEdit,
+  getRegionAtPosition,
   reindentInsertedText,
   virtualEditToHost,
   virtualRangeToHost,
+  virtualToHost,
 } from "./regions";
+import {
+  STANDARD_SEMANTIC_TOKEN_MODIFIERS,
+  STANDARD_SEMANTIC_TOKEN_TYPES,
+} from "./constants";
 
 const SAFE_NAVIGATION_SCHEMES = new Set(["file", "untitled", "http", "https"]);
 
@@ -153,4 +159,190 @@ export const mapCompletionData = (
     additionalTextEdits: mappedAdditional,
     stripCommand: commandReferencesVirtualUri(command, virtualUriString),
   };
+};
+
+const MAX_SEMANTIC_TOKEN_MODIFIERS = 32;
+
+export interface MappedSemanticToken {
+  line: number;
+  character: number;
+  length: number;
+  tokenTypeIndex: number;
+  tokenModifiersBitmask: number;
+}
+
+export class SemanticTokenLegendRegistry {
+  readonly #tokenTypes: string[] = [...STANDARD_SEMANTIC_TOKEN_TYPES];
+  readonly #tokenModifiers: string[] = [...STANDARD_SEMANTIC_TOKEN_MODIFIERS];
+  readonly #typeIndex = new Map<string, number>(
+    this.#tokenTypes.map((name, idx) => [name, idx]),
+  );
+  readonly #modifierIndex = new Map<string, number>(
+    this.#tokenModifiers.map((name, idx) => [name, idx]),
+  );
+
+  get tokenTypes(): string[] {
+    return [...this.#tokenTypes];
+  }
+
+  get tokenModifiers(): string[] {
+    return [...this.#tokenModifiers];
+  }
+
+  getTypeIndex(name: string): number | undefined {
+    return this.#typeIndex.get(name);
+  }
+
+  getModifierIndex(name: string): number | undefined {
+    return this.#modifierIndex.get(name);
+  }
+
+  ensureLegend(
+    types: readonly string[],
+    modifiers: readonly string[],
+  ): boolean {
+    let expanded = false;
+    for (const typeName of types) {
+      if (!this.#typeIndex.has(typeName)) {
+        this.#typeIndex.set(typeName, this.#tokenTypes.length);
+        this.#tokenTypes.push(typeName);
+        expanded = true;
+      }
+    }
+    for (const modifierName of modifiers) {
+      if (
+        !this.#modifierIndex.has(modifierName) &&
+        this.#tokenModifiers.length < MAX_SEMANTIC_TOKEN_MODIFIERS
+      ) {
+        this.#modifierIndex.set(modifierName, this.#tokenModifiers.length);
+        this.#tokenModifiers.push(modifierName);
+        expanded = true;
+      }
+    }
+    return expanded;
+  }
+}
+
+export const decodeAndRemapSemanticTokens = (
+  data: ArrayLike<number>,
+  sourceTypes: readonly string[],
+  sourceModifiers: readonly string[],
+  registry: SemanticTokenLegendRegistry,
+  region: EmbeddedRegion,
+  allRegions: readonly EmbeddedRegion[],
+  filterRange?: Range,
+): MappedSemanticToken[] => {
+  const mapped: MappedSemanticToken[] = [];
+  let vLine = 0;
+  let vChar = 0;
+
+  for (let i = 0; i + 4 < data.length; i += 5) {
+    const deltaLine = data[i];
+    const deltaStart = data[i + 1];
+    const length = data[i + 2];
+    const srcTypeIdx = data[i + 3];
+    const srcModMask = data[i + 4];
+
+    if (deltaLine > 0) {
+      vLine += deltaLine;
+      vChar = deltaStart;
+    } else {
+      vChar += deltaStart;
+    }
+
+    if (length <= 0) {
+      continue;
+    }
+
+    const typeName = sourceTypes[srcTypeIdx];
+    if (!typeName) {
+      continue;
+    }
+    const targetTypeIdx = registry.getTypeIndex(typeName);
+    if (targetTypeIdx === undefined) {
+      continue;
+    }
+
+    const hostPos = virtualToHost(region, { line: vLine, character: vChar });
+    const owner = getRegionAtPosition([...allRegions], hostPos);
+    if (owner && owner.key !== region.key) {
+      continue;
+    }
+
+    if (filterRange) {
+      if (
+        hostPos.line < filterRange.start.line ||
+        hostPos.line > filterRange.end.line
+      ) {
+        continue;
+      }
+      if (
+        hostPos.line === filterRange.start.line &&
+        hostPos.character + length <= filterRange.start.character
+      ) {
+        continue;
+      }
+      if (
+        hostPos.line === filterRange.end.line &&
+        hostPos.character >= filterRange.end.character
+      ) {
+        continue;
+      }
+    }
+
+    let targetModMask = 0;
+    let remaining = srcModMask >>> 0;
+    let bit = 0;
+    while (remaining !== 0 && bit < sourceModifiers.length) {
+      if ((remaining & 1) !== 0) {
+        const targetBit = registry.getModifierIndex(sourceModifiers[bit]);
+        if (
+          targetBit !== undefined &&
+          targetBit < MAX_SEMANTIC_TOKEN_MODIFIERS
+        ) {
+          targetModMask |= 1 << targetBit;
+        }
+      }
+      remaining >>>= 1;
+      bit++;
+    }
+
+    mapped.push({
+      line: hostPos.line,
+      character: hostPos.character,
+      length,
+      tokenTypeIndex: targetTypeIdx,
+      tokenModifiersBitmask: targetModMask >>> 0,
+    });
+  }
+
+  return mapped;
+};
+
+export const sortSemanticTokens = (
+  tokens: readonly MappedSemanticToken[],
+): MappedSemanticToken[] => {
+  const sorted = [...tokens].sort((a, b) => {
+    if (a.line !== b.line) {
+      return a.line - b.line;
+    }
+    if (a.character !== b.character) {
+      return a.character - b.character;
+    }
+    return a.length - b.length;
+  });
+
+  const deduped: MappedSemanticToken[] = [];
+  for (const token of sorted) {
+    const prev = deduped[deduped.length - 1];
+    if (
+      prev &&
+      prev.line === token.line &&
+      token.character < prev.character + prev.length
+    ) {
+      continue;
+    }
+    deduped.push(token);
+  }
+  return deduped;
 };
