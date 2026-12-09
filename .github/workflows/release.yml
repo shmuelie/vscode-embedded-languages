@@ -112,3 +112,39 @@ jobs:
           fi
 
           gh release create "${ARGS[@]}"
+
+      - name: Publish to VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VSCE_PAT" ]; then
+            echo "::notice::VSCE_PAT secret is not set; skipping VS Code Marketplace publish."
+            echo "- VS Code Marketplace publish skipped (\`VSCE_PAT\` secret not configured)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          VSIX="embedded-languages-${{ steps.meta.outputs.version }}.vsix"
+          ARGS=("--packagePath" "$VSIX" "--no-dependencies" "--skip-duplicate")
+          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+            ARGS+=("--pre-release")
+          fi
+          npx vsce publish "${ARGS[@]}"
+
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$OVSX_PAT" ]; then
+            echo "::notice::OVSX_PAT secret is not set; skipping Open VSX publish."
+            echo "- Open VSX publish skipped (\`OVSX_PAT\` secret not configured)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          VSIX="embedded-languages-${{ steps.meta.outputs.version }}.vsix"
+          ARGS=("--packagePath" "$VSIX" "--no-dependencies" "--skip-duplicate")
+          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+            ARGS+=("--pre-release")
+          fi
+          npx ovsx publish "${ARGS[@]}"
