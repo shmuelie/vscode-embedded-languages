@@ -32,12 +32,18 @@ const getConfiguredStrategy = (): VirtualDocumentStrategy => {
 };
 
 export const activate = (context: vscode.ExtensionContext) => {
+  const outputChannel = vscode.window.createOutputChannel(
+    packageJson.displayName,
+  );
   const virtualDocs = new VirtualDocumentManager(
     context,
     parseLanguages(getConfiguredLanguages()),
     getConfiguredStrategy(),
   );
-  const languageFeatures = new EmbeddedLanguageFeatures(virtualDocs);
+  const languageFeatures = new EmbeddedLanguageFeatures(
+    virtualDocs,
+    outputChannel,
+  );
 
   const configDisposable = vscode.workspace.onDidChangeConfiguration(
     (event) => {
@@ -53,7 +59,12 @@ export const activate = (context: vscode.ExtensionContext) => {
     },
   );
 
-  context.subscriptions.push(virtualDocs, languageFeatures, configDisposable);
+  context.subscriptions.push(
+    outputChannel,
+    virtualDocs,
+    languageFeatures,
+    configDisposable,
+  );
 };
 
 export const deactivate = () => {};
