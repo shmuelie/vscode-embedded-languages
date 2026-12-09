@@ -1,0 +1,23 @@
+python-example: | # python
+  def greet():
+    print("Hello, World!")
+
+typescript-example: | # ts
+  const message: string = "Hello, World!";
+  console.log(message);
+
+json-example: | # json
+  {
+    "message": "Hello, World!"
+  }
+
+# embedded-languages: sql
+query-one: |
+  SELECT * FROM items WHERE active = 1;
+
+query-two: |
+  SELECT COUNT(*) FROM items;
+
+# embedded-languages
+plain-block: |
+  This block is not highlighted.

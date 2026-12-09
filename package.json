@@ -1,0 +1,433 @@
+{
+  "name": "embedded-languages",
+  "version": "0.1.0",
+  "displayName": "Embedded Languages",
+  "description": "Syntax highlighting and full language tooling within YAML block-scalars and Markdown code blocks.",
+  "icon": "images/icon.png",
+  "publisher": "shmuelie",
+  "author": {
+    "name": "Shmuelie",
+    "url": "https://github.com/shmuelie"
+  },
+  "homepage": "https://github.com/shmuelie/vscode-embedded-languages#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shmuelie/vscode-embedded-languages.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onLanguage:yaml",
+    "onLanguage:github-actions-workflow",
+    "onLanguage:markdown"
+  ],
+  "main": "dist/extension.js",
+  "contributes": {
+    "grammars": [
+      {
+        "path": "./syntaxes/source.yaml.injection.tmLanguage.json",
+        "scopeName": "source.yaml.injection",
+        "injectTo": [
+          "source.yaml"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.inline.bat": "bat",
+          "meta.embedded.inline.bibtex": "bibtex",
+          "meta.embedded.inline.c": "c",
+          "meta.embedded.inline.c#": "csharp",
+          "meta.embedded.inline.c\\+\\+": "cpp",
+          "meta.embedded.inline.clojure": "clojure",
+          "meta.embedded.inline.coffee": "coffeescript",
+          "meta.embedded.inline.cpp": "cpp",
+          "meta.embedded.inline.csharp": "csharp",
+          "meta.embedded.inline.css": "css",
+          "meta.embedded.inline.cuda": "cuda-cpp",
+          "meta.embedded.inline.dart": "dart",
+          "meta.embedded.inline.diff": "diff",
+          "meta.embedded.inline.dockercompose": "dockercompose",
+          "meta.embedded.inline.dockerfile": "dockerfile",
+          "meta.embedded.inline.f#": "fsharp",
+          "meta.embedded.inline.fsharp": "fsharp",
+          "meta.embedded.inline.go": "go",
+          "meta.embedded.inline.groovy": "groovy",
+          "meta.embedded.inline.handlebars": "handlebars",
+          "meta.embedded.inline.hlsl": "hlsl",
+          "meta.embedded.inline.html": "html",
+          "meta.embedded.inline.ini": "ini",
+          "meta.embedded.inline.jade": "jade",
+          "meta.embedded.inline.java": "java",
+          "meta.embedded.inline.javascript": "javascript",
+          "meta.embedded.inline.js": "javascript",
+          "meta.embedded.inline.json": "json",
+          "meta.embedded.inline.jsonc": "jsonc",
+          "meta.embedded.inline.jsonl": "jsonl",
+          "meta.embedded.inline.jsx": "javascriptreact",
+          "meta.embedded.inline.julia": "julia",
+          "meta.embedded.inline.latex": "latex",
+          "meta.embedded.inline.less": "less",
+          "meta.embedded.inline.log": "log",
+          "meta.embedded.inline.lua": "lua",
+          "meta.embedded.inline.make": "makefile",
+          "meta.embedded.inline.makefile": "makefile",
+          "meta.embedded.inline.markdown": "markdown",
+          "meta.embedded.inline.math": "markdown-math",
+          "meta.embedded.inline.objc": "objective-c",
+          "meta.embedded.inline.objcpp": "objective-cpp",
+          "meta.embedded.inline.perl": "perl",
+          "meta.embedded.inline.php": "php",
+          "meta.embedded.inline.pip": "pip-requirements",
+          "meta.embedded.inline.powerfx": "javascript",
+          "meta.embedded.inline.powershell": "powershell",
+          "meta.embedded.inline.properties": "properties",
+          "meta.embedded.inline.py": "python",
+          "meta.embedded.inline.python": "python",
+          "meta.embedded.inline.r": "r",
+          "meta.embedded.inline.raku": "raku",
+          "meta.embedded.inline.razor": "razor",
+          "meta.embedded.inline.regex": "regex",
+          "meta.embedded.inline.requirements": "pip-requirements",
+          "meta.embedded.inline.rst": "restructuredtext",
+          "meta.embedded.inline.ruby": "ruby",
+          "meta.embedded.inline.rust": "rust",
+          "meta.embedded.inline.scss": "scss",
+          "meta.embedded.inline.shaderlab": "shaderlab",
+          "meta.embedded.inline.shell": "shellscript",
+          "meta.embedded.inline.sql": "sql",
+          "meta.embedded.inline.swift": "swift",
+          "meta.embedded.inline.tex": "tex",
+          "meta.embedded.inline.ts": "typescript",
+          "meta.embedded.inline.tsx": "typescriptreact",
+          "meta.embedded.inline.typescript": "typescript",
+          "meta.embedded.inline.vb": "vb",
+          "meta.embedded.inline.xml": "xml",
+          "meta.embedded.inline.xsl": "xsl",
+          "meta.embedded.inline.yaml": "yaml"
+        }
+      },
+      {
+        "path": "./syntaxes/source.github-actions-workflow.injection.tmLanguage.json",
+        "scopeName": "source.github-actions-workflow.injection",
+        "injectTo": [
+          "source.github-actions-workflow"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.inline.bat": "bat",
+          "meta.embedded.inline.bibtex": "bibtex",
+          "meta.embedded.inline.c": "c",
+          "meta.embedded.inline.c#": "csharp",
+          "meta.embedded.inline.c\\+\\+": "cpp",
+          "meta.embedded.inline.clojure": "clojure",
+          "meta.embedded.inline.coffee": "coffeescript",
+          "meta.embedded.inline.cpp": "cpp",
+          "meta.embedded.inline.csharp": "csharp",
+          "meta.embedded.inline.css": "css",
+          "meta.embedded.inline.cuda": "cuda-cpp",
+          "meta.embedded.inline.dart": "dart",
+          "meta.embedded.inline.diff": "diff",
+          "meta.embedded.inline.dockercompose": "dockercompose",
+          "meta.embedded.inline.dockerfile": "dockerfile",
+          "meta.embedded.inline.f#": "fsharp",
+          "meta.embedded.inline.fsharp": "fsharp",
+          "meta.embedded.inline.go": "go",
+          "meta.embedded.inline.groovy": "groovy",
+          "meta.embedded.inline.handlebars": "handlebars",
+          "meta.embedded.inline.hlsl": "hlsl",
+          "meta.embedded.inline.html": "html",
+          "meta.embedded.inline.ini": "ini",
+          "meta.embedded.inline.jade": "jade",
+          "meta.embedded.inline.java": "java",
+          "meta.embedded.inline.javascript": "javascript",
+          "meta.embedded.inline.js": "javascript",
+          "meta.embedded.inline.json": "json",
+          "meta.embedded.inline.jsonc": "jsonc",
+          "meta.embedded.inline.jsonl": "jsonl",
+          "meta.embedded.inline.jsx": "javascriptreact",
+          "meta.embedded.inline.julia": "julia",
+          "meta.embedded.inline.latex": "latex",
+          "meta.embedded.inline.less": "less",
+          "meta.embedded.inline.log": "log",
+          "meta.embedded.inline.lua": "lua",
+          "meta.embedded.inline.make": "makefile",
+          "meta.embedded.inline.makefile": "makefile",
+          "meta.embedded.inline.markdown": "markdown",
+          "meta.embedded.inline.math": "markdown-math",
+          "meta.embedded.inline.objc": "objective-c",
+          "meta.embedded.inline.objcpp": "objective-cpp",
+          "meta.embedded.inline.perl": "perl",
+          "meta.embedded.inline.php": "php",
+          "meta.embedded.inline.pip": "pip-requirements",
+          "meta.embedded.inline.powerfx": "javascript",
+          "meta.embedded.inline.powershell": "powershell",
+          "meta.embedded.inline.properties": "properties",
+          "meta.embedded.inline.py": "python",
+          "meta.embedded.inline.python": "python",
+          "meta.embedded.inline.r": "r",
+          "meta.embedded.inline.raku": "raku",
+          "meta.embedded.inline.razor": "razor",
+          "meta.embedded.inline.regex": "regex",
+          "meta.embedded.inline.requirements": "pip-requirements",
+          "meta.embedded.inline.rst": "restructuredtext",
+          "meta.embedded.inline.ruby": "ruby",
+          "meta.embedded.inline.rust": "rust",
+          "meta.embedded.inline.scss": "scss",
+          "meta.embedded.inline.shaderlab": "shaderlab",
+          "meta.embedded.inline.shell": "shellscript",
+          "meta.embedded.inline.sql": "sql",
+          "meta.embedded.inline.swift": "swift",
+          "meta.embedded.inline.tex": "tex",
+          "meta.embedded.inline.ts": "typescript",
+          "meta.embedded.inline.tsx": "typescriptreact",
+          "meta.embedded.inline.typescript": "typescript",
+          "meta.embedded.inline.vb": "vb",
+          "meta.embedded.inline.xml": "xml",
+          "meta.embedded.inline.xsl": "xsl",
+          "meta.embedded.inline.yaml": "yaml"
+        }
+      },
+      {
+        "path": "./syntaxes/text.html.markdown.injection.tmLanguage.json",
+        "scopeName": "text.html.markdown.injection",
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.bat": "bat",
+          "meta.embedded.block.bibtex": "bibtex",
+          "meta.embedded.block.c": "c",
+          "meta.embedded.block.c#": "csharp",
+          "meta.embedded.block.c\\+\\+": "cpp",
+          "meta.embedded.block.clojure": "clojure",
+          "meta.embedded.block.coffee": "coffeescript",
+          "meta.embedded.block.cpp": "cpp",
+          "meta.embedded.block.csharp": "csharp",
+          "meta.embedded.block.css": "css",
+          "meta.embedded.block.cuda": "cuda-cpp",
+          "meta.embedded.block.dart": "dart",
+          "meta.embedded.block.diff": "diff",
+          "meta.embedded.block.dockercompose": "dockercompose",
+          "meta.embedded.block.dockerfile": "dockerfile",
+          "meta.embedded.block.f#": "fsharp",
+          "meta.embedded.block.fsharp": "fsharp",
+          "meta.embedded.block.go": "go",
+          "meta.embedded.block.groovy": "groovy",
+          "meta.embedded.block.handlebars": "handlebars",
+          "meta.embedded.block.hlsl": "hlsl",
+          "meta.embedded.block.html": "html",
+          "meta.embedded.block.ini": "ini",
+          "meta.embedded.block.jade": "jade",
+          "meta.embedded.block.java": "java",
+          "meta.embedded.block.javascript": "javascript",
+          "meta.embedded.block.js": "javascript",
+          "meta.embedded.block.json": "json",
+          "meta.embedded.block.jsonc": "jsonc",
+          "meta.embedded.block.jsonl": "jsonl",
+          "meta.embedded.block.jsx": "javascriptreact",
+          "meta.embedded.block.julia": "julia",
+          "meta.embedded.block.latex": "latex",
+          "meta.embedded.block.less": "less",
+          "meta.embedded.block.log": "log",
+          "meta.embedded.block.lua": "lua",
+          "meta.embedded.block.make": "makefile",
+          "meta.embedded.block.makefile": "makefile",
+          "meta.embedded.block.markdown": "markdown",
+          "meta.embedded.block.math": "markdown-math",
+          "meta.embedded.block.objc": "objective-c",
+          "meta.embedded.block.objcpp": "objective-cpp",
+          "meta.embedded.block.perl": "perl",
+          "meta.embedded.block.php": "php",
+          "meta.embedded.block.pip": "pip-requirements",
+          "meta.embedded.block.powerfx": "javascript",
+          "meta.embedded.block.powershell": "powershell",
+          "meta.embedded.block.properties": "properties",
+          "meta.embedded.block.py": "python",
+          "meta.embedded.block.python": "python",
+          "meta.embedded.block.r": "r",
+          "meta.embedded.block.raku": "raku",
+          "meta.embedded.block.razor": "razor",
+          "meta.embedded.block.regex": "regex",
+          "meta.embedded.block.requirements": "pip-requirements",
+          "meta.embedded.block.rst": "restructuredtext",
+          "meta.embedded.block.ruby": "ruby",
+          "meta.embedded.block.rust": "rust",
+          "meta.embedded.block.scss": "scss",
+          "meta.embedded.block.shaderlab": "shaderlab",
+          "meta.embedded.block.shell": "shellscript",
+          "meta.embedded.block.sql": "sql",
+          "meta.embedded.block.swift": "swift",
+          "meta.embedded.block.tex": "tex",
+          "meta.embedded.block.ts": "typescript",
+          "meta.embedded.block.tsx": "typescriptreact",
+          "meta.embedded.block.typescript": "typescript",
+          "meta.embedded.block.vb": "vb",
+          "meta.embedded.block.xml": "xml",
+          "meta.embedded.block.xsl": "xsl",
+          "meta.embedded.block.yaml": "yaml"
+        }
+      }
+    ],
+    "configuration": {
+      "title": "Embedded Languages",
+      "properties": {
+        "embedded-languages.include": {
+          "type": "object",
+          "patternProperties": {
+            "^.*$": {
+              "type": [
+                "string",
+                "object"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "The name of the language"
+                },
+                "scopeName": {
+                  "type": "string",
+                  "description": "The language TextMate scope name"
+                },
+                "stripIndent": {
+                  "type": "boolean",
+                  "description": "Ignore any indentation caused by nested properties in YAML block-scalars"
+                },
+                "languageId": {
+                  "type": "string",
+                  "description": "VS Code language ID used for embedded language tooling (defaults to `name`)"
+                }
+              },
+              "required": [
+                "scopeName"
+              ],
+              "description": "The language identifier"
+            }
+          },
+          "default": {},
+          "description": "An object where the key defines the language identifier regex and the value specifies the language TextMate scope name. Applies to both YAML block-scalars and Markdown code blocks."
+        },
+        "embedded-languages.virtualDocumentStrategy": {
+          "type": "string",
+          "enum": [
+            "tempFiles",
+            "inMemory"
+          ],
+          "enumDescriptions": [
+            "Materialize virtual documents as temporary file:// files in extension global storage for broadest LSP support (TypeScript, Python, C#, Go, Rust).",
+            "Serve virtual documents in memory via a custom URI scheme without writing temporary files to disk (fewer LSPs attach)."
+          ],
+          "default": "tempFiles",
+          "description": "How embedded regions are exposed to VS Code language servers."
+        },
+        "embedded-languages.languageFeatures": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable language tooling forwarding (autocomplete, hover, diagnostics, inlay hints, etc.) inside embedded sections"
+            },
+            "completion": {
+              "type": "boolean",
+              "default": true,
+              "description": "Forward autocomplete suggestions inside embedded sections"
+            },
+            "hover": {
+              "type": "boolean",
+              "default": true,
+              "description": "Forward hover tooltips inside embedded sections"
+            },
+            "signatureHelp": {
+              "type": "boolean",
+              "default": true,
+              "description": "Forward signature help inside embedded sections"
+            },
+            "formatting": {
+              "type": "boolean",
+              "default": true,
+              "description": "Forward range formatting inside embedded sections"
+            },
+            "navigation": {
+              "type": "boolean",
+              "default": true,
+              "description": "Forward go-to-definition and document highlights inside embedded sections"
+            },
+            "codeActions": {
+              "type": "boolean",
+              "default": true,
+              "description": "Forward code actions inside embedded sections"
+            },
+            "inlayHints": {
+              "type": "boolean",
+              "default": true,
+              "description": "Forward inlay hints inside embedded sections"
+            },
+            "diagnostics": {
+              "type": "boolean",
+              "default": true,
+              "description": "Mirror diagnostics from embedded sections into the host document"
+            }
+          },
+          "default": {
+            "enabled": true,
+            "completion": true,
+            "hover": true,
+            "signatureHelp": true,
+            "formatting": true,
+            "navigation": true,
+            "codeActions": true,
+            "inlayHints": true,
+            "diagnostics": true
+          },
+          "description": "Configure interactive language features forwarded into embedded YAML and Markdown sections."
+        }
+      }
+    },
+    "snippets": [
+      {
+        "language": "yaml",
+        "path": "./snippets/yaml.json"
+      },
+      {
+        "language": "markdown",
+        "path": "./snippets/markdown.json"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.9.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-cli": "^0.0.10",
+    "@vscode/test-electron": "^2.4.1",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.0",
+    "esbuild-plugin-auto-env": "^0.2.1",
+    "eslint": "^9.9.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.2.1",
+    "globals": "^15.9.0",
+    "mocha": "^10.8.2",
+    "prettier": "^3.3.3",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.3.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "generate": "ts-node -r tsconfig-paths/register src/generate.ts",
+    "lint": "eslint",
+    "format": "prettier . --check",
+    "test": "node --test test/unit/*.test.mjs",
+    "test:integration": "tsc -p tsconfig.test.json && vscode-test",
+    "type": "tsc --noEmit",
+    "package": "vsce package --no-dependencies",
+    "release": "gh release create v$npm_package_version --generate-notes embedded-languages-$npm_package_version.vsix",
+    "publish": "vsce publish"
+  }
+}

@@ -1,0 +1,10 @@
+**
+
+!dist/extension.js
+!syntaxes/
+!snippets/
+!images/icon.png
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE

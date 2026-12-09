@@ -1,0 +1,7 @@
+{
+  "embedded-languages": {
+    "prefix": "embedded-languages",
+    "body": ["# embedded-languages: $1"],
+    "description": "Highlight all blocks from this point onwards with the specified language"
+  }
+}
