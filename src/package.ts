@@ -1,5 +1,5 @@
 import packageJson from "@package";
-import { InjectionGrammar } from "./injection-grammar";
+import { InjectionGrammar, getEmbeddedScopeSuffix } from "./injection-grammar";
 import { Writable } from "./writable";
 
 export class Package extends Writable {
@@ -14,7 +14,7 @@ export class Package extends Writable {
     const ids = Object.keys(languages);
     return Object.fromEntries(
       ids.map((id) => [
-        `${injectionGrammar.embeddedScopeNamePrefix}.${id}`,
+        `${injectionGrammar.embeddedScopeNamePrefix}.${getEmbeddedScopeSuffix(languages[id].name)}`,
         languages[id].name,
       ]),
     );

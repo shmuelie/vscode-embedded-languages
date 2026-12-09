@@ -2,6 +2,9 @@ import packageJson from "@package";
 import { Languages } from "./constants";
 import { Writable } from "./writable";
 
+export const getEmbeddedScopeSuffix = (name: string): string =>
+  name.replace(/[^a-zA-Z0-9._-]/g, "-");
+
 export abstract class InjectionGrammar extends Writable {
   abstract readonly embeddedScopeNamePrefix: string;
   readonly scopeName: string;
@@ -29,7 +32,7 @@ export class YamlInjectionGrammar extends InjectionGrammar {
         },
         patterns: [{ include: this.injectionScopeName }],
       },
-      ...entries.map(([id, { scopeName, stripIndent }]) => ({
+      ...entries.map(([id, { name, scopeName, stripIndent }]) => ({
         begin: `#\\s*${packageJson.name}\\s*:\\s*${id}\\s*$`,
         beginCaptures: {
           0: { name: "entity.name.type.yaml" },
@@ -58,7 +61,7 @@ export class YamlInjectionGrammar extends InjectionGrammar {
                 begin: "(?>^|\\G)([ ]+)(?! )",
                 end: "^(?!\\1|\\s*$)",
                 while: stripIndent ? "^$|\\1" : undefined,
-                name: `${this.embeddedScopeNamePrefix}.${id}`,
+                name: `${this.embeddedScopeNamePrefix}.${getEmbeddedScopeSuffix(name)}`,
                 patterns: [{ include: scopeName }],
               },
             ],
@@ -66,7 +69,7 @@ export class YamlInjectionGrammar extends InjectionGrammar {
           { include: this.injectionScopeName },
         ],
       })),
-      ...entries.map(([id, { scopeName, stripIndent }]) => ({
+      ...entries.map(([id, { name, scopeName, stripIndent }]) => ({
         begin: `(?i)(?:(\\|)|(>))([1-9])?([-+])?\\s+(#\\s*(?:${id})\\s*)$`,
         beginCaptures: {
           1: { name: "keyword.control.flow.block-scalar.literal.yaml" },
@@ -81,7 +84,7 @@ export class YamlInjectionGrammar extends InjectionGrammar {
             begin: "(?>^|\\G)([ ]+)(?! )",
             end: "^(?!\\1|\\s*$)",
             while: stripIndent ? "^$|\\1" : undefined,
-            name: `${this.embeddedScopeNamePrefix}.${id}`,
+            name: `${this.embeddedScopeNamePrefix}.${getEmbeddedScopeSuffix(name)}`,
             patterns: [{ include: scopeName }],
           },
         ],
@@ -103,7 +106,7 @@ export class MarkdownInjectionGrammar extends InjectionGrammar {
 
   #getFencedCodeBlockPatterns() {
     const entries = Object.entries(this.languages);
-    return entries.map(([id, { scopeName }]) => ({
+    return entries.map(([id, { name, scopeName }]) => ({
       begin: `(^|\\G)(\\s*)(\`{3,}|~{3,})\\s*((?i:(?:${id})))((?:\\s+|:|,|\\{|\\?)[^\`]*)?$`,
       beginCaptures: {
         3: { name: "punctuation.definition.markdown" },
@@ -115,7 +118,7 @@ export class MarkdownInjectionGrammar extends InjectionGrammar {
         3: { name: "punctuation.definition.markdown" },
       },
       name: "markup.fenced_code.block.markdown",
-      contentName: `${this.embeddedScopeNamePrefix}.${id}`,
+      contentName: `${this.embeddedScopeNamePrefix}.${getEmbeddedScopeSuffix(name)}`,
       patterns: [{ include: scopeName }],
     }));
   }
@@ -129,7 +132,7 @@ export class MarkdownInjectionGrammar extends InjectionGrammar {
           2: { name: "entity.name.type.markdown" },
         },
       },
-      ...entries.map(([id, { scopeName }]) => ({
+      ...entries.map(([id, { name, scopeName }]) => ({
         begin: `(^|\\G)\\s*(<!--\\s*${packageJson.name}\\s*:\\s*(?i:${id})\\s*-->)`,
         beginCaptures: {
           2: { name: "entity.name.type.markdown" },
@@ -147,14 +150,14 @@ export class MarkdownInjectionGrammar extends InjectionGrammar {
               3: { name: "punctuation.definition.markdown" },
             },
             name: "markup.fenced_code.block.markdown",
-            contentName: `${this.embeddedScopeNamePrefix}.${id}`,
+            contentName: `${this.embeddedScopeNamePrefix}.${getEmbeddedScopeSuffix(name)}`,
             patterns: [{ include: scopeName }],
           },
           {
             begin: "(^|\\G)([ ]{4}|\\t)",
             while: "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
             name: "markup.raw.block.markdown",
-            contentName: `${this.embeddedScopeNamePrefix}.${id}`,
+            contentName: `${this.embeddedScopeNamePrefix}.${getEmbeddedScopeSuffix(name)}`,
             patterns: [{ include: scopeName }],
           },
           { include: this.injectionScopeName },

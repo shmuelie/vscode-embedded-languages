@@ -253,3 +253,36 @@ describe("Coordinate mapping and re-indentation", () => {
     assert.equal(indented, "function demo() {\r\n    return 42;\r\n  }");
   });
 });
+
+describe("Parser safety and pathological inputs", () => {
+  it("ignores unsafe nested-quantifier custom language patterns", () => {
+    const unsafeLanguages = parseLanguages({
+      "(a+)+": "source.unsafe",
+      safe: "source.safe",
+    });
+
+    const doc = [
+      "a: | # aaaaaaaaaaaaaaaaaaaaaaaaaaaaa!",
+      "  hello",
+      "b: | # safe",
+      "  ok",
+    ].join("\n");
+
+    const regions = parseRegions(doc, "yaml", unsafeLanguages);
+    assert.equal(regions.length, 1);
+    assert.equal(regions[0].languageId, "safe");
+  });
+
+  it("handles long malformed YAML headers and unclosed Markdown comments in linear time", () => {
+    const longYaml = `${"- ".repeat(5000)}key: not-a-scalar`;
+    const longMd = `<!-- embedded-languages: ${" ".repeat(10000)}python`;
+
+    const start = Date.now();
+    assert.equal(parseRegions(longYaml, "yaml", parsedLanguages).length, 0);
+    assert.equal(parseRegions(longMd, "markdown", parsedLanguages).length, 0);
+    assert.ok(
+      Date.now() - start < 500,
+      "Parsing pathological lines took too long",
+    );
+  });
+});

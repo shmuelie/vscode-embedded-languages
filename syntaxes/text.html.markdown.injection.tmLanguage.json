@@ -186,7 +186,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.c#",
+          "contentName": "meta.embedded.block.csharp",
           "patterns": [
             {
               "include": "source.cs"
@@ -197,7 +197,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.c#",
+          "contentName": "meta.embedded.block.csharp",
           "patterns": [
             {
               "include": "source.cs"
@@ -235,7 +235,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.c\\+\\+",
+          "contentName": "meta.embedded.block.cpp",
           "patterns": [
             {
               "include": "source.cpp"
@@ -246,7 +246,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.c\\+\\+",
+          "contentName": "meta.embedded.block.cpp",
           "patterns": [
             {
               "include": "source.cpp"
@@ -333,7 +333,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.coffee",
+          "contentName": "meta.embedded.block.coffeescript",
           "patterns": [
             {
               "include": "source.coffee"
@@ -344,7 +344,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.coffee",
+          "contentName": "meta.embedded.block.coffeescript",
           "patterns": [
             {
               "include": "source.coffee"
@@ -529,7 +529,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.cuda",
+          "contentName": "meta.embedded.block.cuda-cpp",
           "patterns": [
             {
               "include": "source.cuda-cpp"
@@ -540,7 +540,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.cuda",
+          "contentName": "meta.embedded.block.cuda-cpp",
           "patterns": [
             {
               "include": "source.cuda-cpp"
@@ -774,7 +774,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.f#",
+          "contentName": "meta.embedded.block.fsharp",
           "patterns": [
             {
               "include": "source.fsharp"
@@ -785,7 +785,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.f#",
+          "contentName": "meta.embedded.block.fsharp",
           "patterns": [
             {
               "include": "source.fsharp"
@@ -1313,7 +1313,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.js",
+          "contentName": "meta.embedded.block.javascript",
           "patterns": [
             {
               "include": "source.js"
@@ -1324,7 +1324,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.js",
+          "contentName": "meta.embedded.block.javascript",
           "patterns": [
             {
               "include": "source.js"
@@ -1509,7 +1509,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.jsx",
+          "contentName": "meta.embedded.block.javascriptreact",
           "patterns": [
             {
               "include": "source.js.jsx"
@@ -1520,7 +1520,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.jsx",
+          "contentName": "meta.embedded.block.javascriptreact",
           "patterns": [
             {
               "include": "source.js.jsx"
@@ -1803,7 +1803,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.make",
+          "contentName": "meta.embedded.block.makefile",
           "patterns": [
             {
               "include": "source.makefile"
@@ -1814,7 +1814,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.make",
+          "contentName": "meta.embedded.block.makefile",
           "patterns": [
             {
               "include": "source.makefile"
@@ -1950,7 +1950,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.math",
+          "contentName": "meta.embedded.block.markdown-math",
           "patterns": [
             {
               "include": "text.html.markdown.math"
@@ -1961,7 +1961,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.math",
+          "contentName": "meta.embedded.block.markdown-math",
           "patterns": [
             {
               "include": "text.html.markdown.math"
@@ -1999,7 +1999,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.objc",
+          "contentName": "meta.embedded.block.objective-c",
           "patterns": [
             {
               "include": "source.objc"
@@ -2010,7 +2010,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.objc",
+          "contentName": "meta.embedded.block.objective-c",
           "patterns": [
             {
               "include": "source.objc"
@@ -2048,7 +2048,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.objcpp",
+          "contentName": "meta.embedded.block.objective-cpp",
           "patterns": [
             {
               "include": "source.objcpp"
@@ -2059,7 +2059,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.objcpp",
+          "contentName": "meta.embedded.block.objective-cpp",
           "patterns": [
             {
               "include": "source.objcpp"
@@ -2195,7 +2195,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.pip",
+          "contentName": "meta.embedded.block.pip-requirements",
           "patterns": [
             {
               "include": "source.pip-requirements"
@@ -2206,7 +2206,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.pip",
+          "contentName": "meta.embedded.block.pip-requirements",
           "patterns": [
             {
               "include": "source.pip-requirements"
@@ -2244,7 +2244,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.powerfx",
+          "contentName": "meta.embedded.block.javascript",
           "patterns": [
             {
               "include": "source.js"
@@ -2255,7 +2255,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.powerfx",
+          "contentName": "meta.embedded.block.javascript",
           "patterns": [
             {
               "include": "source.js"
@@ -2391,7 +2391,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.py",
+          "contentName": "meta.embedded.block.python",
           "patterns": [
             {
               "include": "source.python"
@@ -2402,7 +2402,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.py",
+          "contentName": "meta.embedded.block.python",
           "patterns": [
             {
               "include": "source.python"
@@ -2685,7 +2685,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.requirements",
+          "contentName": "meta.embedded.block.pip-requirements",
           "patterns": [
             {
               "include": "source.pip-requirements"
@@ -2696,7 +2696,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.requirements",
+          "contentName": "meta.embedded.block.pip-requirements",
           "patterns": [
             {
               "include": "source.pip-requirements"
@@ -2734,7 +2734,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.rst",
+          "contentName": "meta.embedded.block.restructuredtext",
           "patterns": [
             {
               "include": "source.rst"
@@ -2745,7 +2745,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.rst",
+          "contentName": "meta.embedded.block.restructuredtext",
           "patterns": [
             {
               "include": "source.rst"
@@ -2979,7 +2979,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.shell",
+          "contentName": "meta.embedded.block.shellscript",
           "patterns": [
             {
               "include": "source.shell"
@@ -2990,7 +2990,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.shell",
+          "contentName": "meta.embedded.block.shellscript",
           "patterns": [
             {
               "include": "source.shell"
@@ -3175,7 +3175,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.ts",
+          "contentName": "meta.embedded.block.typescript",
           "patterns": [
             {
               "include": "source.ts"
@@ -3186,7 +3186,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.ts",
+          "contentName": "meta.embedded.block.typescript",
           "patterns": [
             {
               "include": "source.ts"
@@ -3224,7 +3224,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.tsx",
+          "contentName": "meta.embedded.block.typescriptreact",
           "patterns": [
             {
               "include": "source.tsx"
@@ -3235,7 +3235,7 @@
           "begin": "(^|\\G)([ ]{4}|\\t)",
           "while": "(^|\\G)([ ]{4}|\\t|[ \\t]*$)",
           "name": "markup.raw.block.markdown",
-          "contentName": "meta.embedded.block.tsx",
+          "contentName": "meta.embedded.block.typescriptreact",
           "patterns": [
             {
               "include": "source.tsx"
@@ -3597,7 +3597,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.c#",
+          "contentName": "meta.embedded.block.csharp",
           "patterns": [
             {
               "include": "source.cs"
@@ -3624,7 +3624,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.c\\+\\+",
+          "contentName": "meta.embedded.block.cpp",
           "patterns": [
             {
               "include": "source.cpp"
@@ -3678,7 +3678,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.coffee",
+          "contentName": "meta.embedded.block.coffeescript",
           "patterns": [
             {
               "include": "source.coffee"
@@ -3786,7 +3786,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.cuda",
+          "contentName": "meta.embedded.block.cuda-cpp",
           "patterns": [
             {
               "include": "source.cuda-cpp"
@@ -3921,7 +3921,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.f#",
+          "contentName": "meta.embedded.block.fsharp",
           "patterns": [
             {
               "include": "source.fsharp"
@@ -4218,7 +4218,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.js",
+          "contentName": "meta.embedded.block.javascript",
           "patterns": [
             {
               "include": "source.js"
@@ -4326,7 +4326,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.jsx",
+          "contentName": "meta.embedded.block.javascriptreact",
           "patterns": [
             {
               "include": "source.js.jsx"
@@ -4488,7 +4488,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.make",
+          "contentName": "meta.embedded.block.makefile",
           "patterns": [
             {
               "include": "source.makefile"
@@ -4569,7 +4569,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.math",
+          "contentName": "meta.embedded.block.markdown-math",
           "patterns": [
             {
               "include": "text.html.markdown.math"
@@ -4596,7 +4596,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.objc",
+          "contentName": "meta.embedded.block.objective-c",
           "patterns": [
             {
               "include": "source.objc"
@@ -4623,7 +4623,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.objcpp",
+          "contentName": "meta.embedded.block.objective-cpp",
           "patterns": [
             {
               "include": "source.objcpp"
@@ -4704,7 +4704,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.pip",
+          "contentName": "meta.embedded.block.pip-requirements",
           "patterns": [
             {
               "include": "source.pip-requirements"
@@ -4731,7 +4731,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.powerfx",
+          "contentName": "meta.embedded.block.javascript",
           "patterns": [
             {
               "include": "source.js"
@@ -4812,7 +4812,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.py",
+          "contentName": "meta.embedded.block.python",
           "patterns": [
             {
               "include": "source.python"
@@ -4974,7 +4974,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.requirements",
+          "contentName": "meta.embedded.block.pip-requirements",
           "patterns": [
             {
               "include": "source.pip-requirements"
@@ -5001,7 +5001,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.rst",
+          "contentName": "meta.embedded.block.restructuredtext",
           "patterns": [
             {
               "include": "source.rst"
@@ -5136,7 +5136,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.shell",
+          "contentName": "meta.embedded.block.shellscript",
           "patterns": [
             {
               "include": "source.shell"
@@ -5244,7 +5244,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.ts",
+          "contentName": "meta.embedded.block.typescript",
           "patterns": [
             {
               "include": "source.ts"
@@ -5271,7 +5271,7 @@
             }
           },
           "name": "markup.fenced_code.block.markdown",
-          "contentName": "meta.embedded.block.tsx",
+          "contentName": "meta.embedded.block.typescriptreact",
           "patterns": [
             {
               "include": "source.tsx"
