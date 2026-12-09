@@ -217,7 +217,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.c#",
+              "name": "meta.embedded.inline.csharp",
               "patterns": [
                 {
                   "include": "source.cs"
@@ -271,7 +271,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.c\\+\\+",
+              "name": "meta.embedded.inline.cpp",
               "patterns": [
                 {
                   "include": "source.cpp"
@@ -379,7 +379,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.coffee",
+              "name": "meta.embedded.inline.coffeescript",
               "patterns": [
                 {
                   "include": "source.coffee"
@@ -595,7 +595,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.cuda",
+              "name": "meta.embedded.inline.cuda-cpp",
               "patterns": [
                 {
                   "include": "source.cuda-cpp"
@@ -867,7 +867,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.f#",
+              "name": "meta.embedded.inline.fsharp",
               "patterns": [
                 {
                   "include": "source.fsharp"
@@ -1461,7 +1461,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.js",
+              "name": "meta.embedded.inline.javascript",
               "patterns": [
                 {
                   "include": "source.js"
@@ -1677,7 +1677,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.jsx",
+              "name": "meta.embedded.inline.javascriptreact",
               "patterns": [
                 {
                   "include": "source.js.jsx"
@@ -2002,7 +2002,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.make",
+              "name": "meta.embedded.inline.makefile",
               "patterns": [
                 {
                   "include": "source.makefile"
@@ -2165,7 +2165,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.math",
+              "name": "meta.embedded.inline.markdown-math",
               "patterns": [
                 {
                   "include": "text.html.markdown.math"
@@ -2219,7 +2219,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.objc",
+              "name": "meta.embedded.inline.objective-c",
               "patterns": [
                 {
                   "include": "source.objc"
@@ -2273,7 +2273,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.objcpp",
+              "name": "meta.embedded.inline.objective-cpp",
               "patterns": [
                 {
                   "include": "source.objcpp"
@@ -2435,7 +2435,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.pip",
+              "name": "meta.embedded.inline.pip-requirements",
               "patterns": [
                 {
                   "include": "source.pip-requirements"
@@ -2489,7 +2489,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.powerfx",
+              "name": "meta.embedded.inline.javascript",
               "patterns": [
                 {
                   "include": "source.js"
@@ -2651,7 +2651,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.py",
+              "name": "meta.embedded.inline.python",
               "patterns": [
                 {
                   "include": "source.python"
@@ -2975,7 +2975,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.requirements",
+              "name": "meta.embedded.inline.pip-requirements",
               "patterns": [
                 {
                   "include": "source.pip-requirements"
@@ -3029,7 +3029,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.rst",
+              "name": "meta.embedded.inline.restructuredtext",
               "patterns": [
                 {
                   "include": "source.rst"
@@ -3299,7 +3299,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.shell",
+              "name": "meta.embedded.inline.shellscript",
               "patterns": [
                 {
                   "include": "source.shell"
@@ -3515,7 +3515,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.ts",
+              "name": "meta.embedded.inline.typescript",
               "patterns": [
                 {
                   "include": "source.ts"
@@ -3569,7 +3569,7 @@
             {
               "begin": "(?>^|\\G)([ ]+)(?! )",
               "end": "^(?!\\1|\\s*$)",
-              "name": "meta.embedded.inline.tsx",
+              "name": "meta.embedded.inline.typescriptreact",
               "patterns": [
                 {
                   "include": "source.tsx"
@@ -3977,7 +3977,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.c#",
+          "name": "meta.embedded.inline.csharp",
           "patterns": [
             {
               "include": "source.cs"
@@ -4010,7 +4010,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.c\\+\\+",
+          "name": "meta.embedded.inline.cpp",
           "patterns": [
             {
               "include": "source.cpp"
@@ -4076,7 +4076,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.coffee",
+          "name": "meta.embedded.inline.coffeescript",
           "patterns": [
             {
               "include": "source.coffee"
@@ -4208,7 +4208,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.cuda",
+          "name": "meta.embedded.inline.cuda-cpp",
           "patterns": [
             {
               "include": "source.cuda-cpp"
@@ -4375,7 +4375,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.f#",
+          "name": "meta.embedded.inline.fsharp",
           "patterns": [
             {
               "include": "source.fsharp"
@@ -4738,7 +4738,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.js",
+          "name": "meta.embedded.inline.javascript",
           "patterns": [
             {
               "include": "source.js"
@@ -4870,7 +4870,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.jsx",
+          "name": "meta.embedded.inline.javascriptreact",
           "patterns": [
             {
               "include": "source.js.jsx"
@@ -5069,7 +5069,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.make",
+          "name": "meta.embedded.inline.makefile",
           "patterns": [
             {
               "include": "source.makefile"
@@ -5169,7 +5169,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.math",
+          "name": "meta.embedded.inline.markdown-math",
           "patterns": [
             {
               "include": "text.html.markdown.math"
@@ -5202,7 +5202,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.objc",
+          "name": "meta.embedded.inline.objective-c",
           "patterns": [
             {
               "include": "source.objc"
@@ -5235,7 +5235,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.objcpp",
+          "name": "meta.embedded.inline.objective-cpp",
           "patterns": [
             {
               "include": "source.objcpp"
@@ -5334,7 +5334,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.pip",
+          "name": "meta.embedded.inline.pip-requirements",
           "patterns": [
             {
               "include": "source.pip-requirements"
@@ -5367,7 +5367,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.powerfx",
+          "name": "meta.embedded.inline.javascript",
           "patterns": [
             {
               "include": "source.js"
@@ -5466,7 +5466,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.py",
+          "name": "meta.embedded.inline.python",
           "patterns": [
             {
               "include": "source.python"
@@ -5664,7 +5664,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.requirements",
+          "name": "meta.embedded.inline.pip-requirements",
           "patterns": [
             {
               "include": "source.pip-requirements"
@@ -5697,7 +5697,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.rst",
+          "name": "meta.embedded.inline.restructuredtext",
           "patterns": [
             {
               "include": "source.rst"
@@ -5862,7 +5862,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.shell",
+          "name": "meta.embedded.inline.shellscript",
           "patterns": [
             {
               "include": "source.shell"
@@ -5994,7 +5994,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.ts",
+          "name": "meta.embedded.inline.typescript",
           "patterns": [
             {
               "include": "source.ts"
@@ -6027,7 +6027,7 @@
         {
           "begin": "(?>^|\\G)([ ]+)(?! )",
           "end": "^(?!\\1|\\s*$)",
-          "name": "meta.embedded.inline.tsx",
+          "name": "meta.embedded.inline.typescriptreact",
           "patterns": [
             {
               "include": "source.tsx"

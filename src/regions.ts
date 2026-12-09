@@ -1,5 +1,5 @@
 import packageJson from "@package";
-import { Languages } from "./constants";
+import { Languages, getHostLanguageSpec } from "./constants";
 
 export interface Position {
   line: number;
@@ -42,9 +42,26 @@ const sanitizeSegment = (value: string) =>
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const NESTED_QUANTIFIER_RE = /\([^)]*[+*][^)]*\)[+*?{]/;
+const ADJACENT_QUANTIFIER_RE = /(?<!\\)([+*?]|{\d+,?\d*})[ \t]*[+*?]/;
+const MAX_LANGUAGE_PATTERN_LENGTH = 128;
+const MAX_LANGUAGE_TOKEN_LENGTH = 64;
+
+const isSafeLanguagePattern = (pattern: string): boolean => {
+  if (pattern.length === 0 || pattern.length > MAX_LANGUAGE_PATTERN_LENGTH) {
+    return false;
+  }
+  return (
+    !NESTED_QUANTIFIER_RE.test(pattern) && !ADJACENT_QUANTIFIER_RE.test(pattern)
+  );
+};
+
 const compileLanguages = (languages: Languages): CompiledLanguage[] => {
   const compiled: CompiledLanguage[] = [];
   for (const [id, entry] of Object.entries(languages)) {
+    if (!isSafeLanguagePattern(id)) {
+      continue;
+    }
     try {
       compiled.push({
         id,
@@ -63,6 +80,9 @@ const matchLanguageId = (
   token: string,
   compiled: CompiledLanguage[],
 ): CompiledLanguage | undefined => {
+  if (token.length === 0 || token.length > MAX_LANGUAGE_TOKEN_LENGTH) {
+    return undefined;
+  }
   for (const entry of compiled) {
     if (entry.exactRegex.test(token)) {
       return entry;
@@ -72,9 +92,7 @@ const matchLanguageId = (
 };
 
 const isNestedHostLanguage = (languageId: string) =>
-  languageId === "yaml" ||
-  languageId === "github-actions-workflow" ||
-  languageId === "markdown";
+  getHostLanguageSpec(languageId) !== undefined;
 
 const adjustNestedRegions = (
   nested: EmbeddedRegion[],
@@ -99,11 +117,10 @@ const YAML_STOP_COMMENT = new RegExp(
   `^\\s*#\\s*${escapeRegExp(packageJson.name)}\\s*$`,
 );
 const YAML_DIRECTIVE_COMMENT = new RegExp(
-  `^\\s*#\\s*${escapeRegExp(packageJson.name)}\\s*:\\s*(.+?)\\s*$`,
+  `^\\s*#\\s*${escapeRegExp(packageJson.name)}\\s*:\\s*([^\\s]+(?:[ \\t]+[^\\s]+)*)\\s*$`,
 );
-const YAML_BLOCK_HEADER_RE =
-  /^(\s*)(?:-\s+)*(?:(?:[^#'":\s][^#'":]*|"[^"]*"|'[^']*')\s*:\s*)?(?:!\S+\s+)?([|>])([1-9])?([-+])?(?:\s+(#.*))?\s*$/;
-const YAML_INLINE_COMMENT_ID_RE = /^#\s*(.+?)\s*$/;
+const YAML_SCALAR_TAIL_RE = /^([|>])([1-9])?([-+])?(?:[ \t]+(#.*))?[ \t]*$/;
+const YAML_INLINE_COMMENT_ID_RE = /^#[ \t]*(\S+(?:[ \t]+\S+)*)[ \t]*$/;
 
 const leadingSpaces = (line: string): number => {
   let count = 0;
@@ -111,6 +128,93 @@ const leadingSpaces = (line: string): number => {
     count++;
   }
   return count;
+};
+
+const stripYamlKeyAndTag = (input: string): string => {
+  let s = input;
+  if (s.startsWith('"')) {
+    const m = /^"[^"\r\n]*"[ \t]*:[ \t]*/.exec(s);
+    if (m) {
+      s = s.slice(m[0].length);
+    }
+  } else if (s.startsWith("'")) {
+    const m = /^'[^'\r\n]*'[ \t]*:[ \t]*/.exec(s);
+    if (m) {
+      s = s.slice(m[0].length);
+    }
+  } else if (
+    !s.startsWith("|") &&
+    !s.startsWith(">") &&
+    !s.startsWith("#") &&
+    !s.startsWith("!")
+  ) {
+    const colonIdx = s.indexOf(":");
+    if (colonIdx > 0) {
+      const keyPart = s.slice(0, colonIdx);
+      if (
+        !keyPart.includes("#") &&
+        !keyPart.includes("'") &&
+        !keyPart.includes('"')
+      ) {
+        const afterColon = s.slice(colonIdx + 1);
+        if (
+          afterColon.length === 0 ||
+          afterColon[0] === " " ||
+          afterColon[0] === "\t"
+        ) {
+          s = afterColon.replace(/^[ \t]+/, "");
+        }
+      }
+    }
+  }
+
+  if (s.startsWith("!")) {
+    const m = /^!\S+[ \t]+/.exec(s);
+    if (m) {
+      s = s.slice(m[0].length);
+    }
+  }
+  return s;
+};
+
+const parseYamlBlockHeader = (
+  line: string,
+):
+  | {
+      headerIndent: number;
+      indentDigit?: number;
+      trailingComment?: string;
+    }
+  | undefined => {
+  const headerIndent = leadingSpaces(line);
+  let rest = line.slice(headerIndent);
+  if (rest.startsWith("\t")) {
+    return undefined;
+  }
+
+  while (rest.startsWith("-")) {
+    const afterDash = rest.slice(1);
+    if (afterDash.length === 0) {
+      rest = "";
+      break;
+    }
+    if (afterDash[0] !== " " && afterDash[0] !== "\t") {
+      break;
+    }
+    rest = afterDash.replace(/^[ \t]+/, "");
+  }
+
+  rest = stripYamlKeyAndTag(rest);
+  const tailMatch = YAML_SCALAR_TAIL_RE.exec(rest);
+  if (!tailMatch) {
+    return undefined;
+  }
+
+  return {
+    headerIndent,
+    indentDigit: tailMatch[2] ? Number(tailMatch[2]) : undefined,
+    trailingComment: tailMatch[4],
+  };
 };
 
 const parseYamlLines = (
@@ -141,15 +245,13 @@ const parseYamlLines = (
       continue;
     }
 
-    const headerMatch = YAML_BLOCK_HEADER_RE.exec(line);
+    const headerMatch = parseYamlBlockHeader(line);
     if (!headerMatch) {
       i++;
       continue;
     }
 
-    const headerIndent = headerMatch[1].length;
-    const indentDigit = headerMatch[3] ? Number(headerMatch[3]) : undefined;
-    const trailingComment = headerMatch[5];
+    const { headerIndent, indentDigit, trailingComment } = headerMatch;
 
     let targetLanguage: CompiledLanguage | undefined;
     if (trailingComment) {
@@ -247,10 +349,10 @@ const parseYamlLines = (
 };
 
 const MD_STOP_COMMENT = new RegExp(
-  `^\\s*<!--\\s*${escapeRegExp(packageJson.name)}\\s*-->$`,
+  `^<!--\\s*${escapeRegExp(packageJson.name)}\\s*-->$`,
 );
 const MD_DIRECTIVE_COMMENT = new RegExp(
-  `^\\s*<!--\\s*${escapeRegExp(packageJson.name)}\\s*:\\s*(.+?)\\s*-->$`,
+  `^<!--\\s*${escapeRegExp(packageJson.name)}\\s*:\\s*([^\\s]+(?:[ \\t]+[^\\s]+)*)\\s*-->$`,
 );
 const MD_BLOCKQUOTE_RE = /^([ ]{0,3}(?:>[ ]?)+)/;
 const MD_FENCE_OPEN_RE = /^(\s*)(`{3,}|~{3,})\s*(.*)$/;
@@ -301,21 +403,24 @@ const parseMarkdownLines = (
 
   while (i < lines.length) {
     const { prefix: quotePrefix, rest } = stripBlockquote(lines[i]);
+    const trimmedRest = rest.trim();
 
-    if (MD_STOP_COMMENT.test(rest)) {
-      activeDirective = undefined;
-      i++;
-      continue;
-    }
-
-    const directiveMatch = MD_DIRECTIVE_COMMENT.exec(rest);
-    if (directiveMatch) {
-      const matched = matchLanguageId(directiveMatch[1], compiled);
-      if (matched) {
-        activeDirective = matched;
+    if (trimmedRest.startsWith("<!--") && trimmedRest.endsWith("-->")) {
+      if (MD_STOP_COMMENT.test(trimmedRest)) {
+        activeDirective = undefined;
+        i++;
+        continue;
       }
-      i++;
-      continue;
+
+      const directiveMatch = MD_DIRECTIVE_COMMENT.exec(trimmedRest);
+      if (directiveMatch) {
+        const matched = matchLanguageId(directiveMatch[1], compiled);
+        if (matched) {
+          activeDirective = matched;
+        }
+        i++;
+        continue;
+      }
     }
 
     const fenceMatch = MD_FENCE_OPEN_RE.exec(rest);
@@ -471,16 +576,14 @@ const parseRegionLines = (
   compiled: CompiledLanguage[],
   eol: LineEnding,
 ): EmbeddedRegion[] => {
-  if (
-    hostLanguageId === "yaml" ||
-    hostLanguageId === "github-actions-workflow"
-  ) {
+  const spec = getHostLanguageSpec(hostLanguageId);
+  if (!spec) {
+    return [];
+  }
+  if (spec.parserFamily === "yaml") {
     return parseYamlLines(lines, compiled, eol);
   }
-  if (hostLanguageId === "markdown") {
-    return parseMarkdownLines(lines, compiled, eol);
-  }
-  return [];
+  return parseMarkdownLines(lines, compiled, eol);
 };
 
 export const parseRegions = (

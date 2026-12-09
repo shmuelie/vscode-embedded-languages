@@ -1,5 +1,6 @@
-import { LANGUAGES } from "./constants";
+import { HOST_LANGUAGES, LANGUAGES } from "./constants";
 import {
+  InjectionGrammar,
   MarkdownInjectionGrammar,
   YamlInjectionGrammar,
 } from "./injection-grammar";
@@ -9,11 +10,11 @@ import { WriteResult } from "./writable";
 
 export const generateFiles = (languages = LANGUAGES): WriteResult => {
   const parsedLanguages = parseLanguages(languages);
-  const grammars = [
-    new YamlInjectionGrammar("source.yaml", parsedLanguages),
-    new YamlInjectionGrammar("source.github-actions-workflow", parsedLanguages),
-    new MarkdownInjectionGrammar("text.html.markdown", parsedLanguages),
-  ];
+  const grammars: InjectionGrammar[] = HOST_LANGUAGES.map((host) =>
+    host.parserFamily === "markdown"
+      ? new MarkdownInjectionGrammar(host.scopeName, parsedLanguages)
+      : new YamlInjectionGrammar(host.scopeName, parsedLanguages),
+  );
 
   const writables = [new Package(grammars), ...grammars];
   const results = writables.map((writable) => writable.writeWithStatus());

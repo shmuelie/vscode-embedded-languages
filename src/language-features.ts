@@ -15,16 +15,16 @@ import {
   virtualRangeToHost,
   virtualToHost,
 } from "./regions";
+import { HOST_LANGUAGE_IDS } from "./constants";
 import { parseLanguageFeaturesConfig } from "./utils";
 import {
   VirtualDocumentEntry,
   VirtualDocumentManager,
 } from "./virtual-documents";
 
-const HOST_LANGUAGES = ["yaml", "github-actions-workflow", "markdown"] as const;
 const HOST_SCHEMES = ["file", "untitled"] as const;
 
-const HOST_SELECTOR: vscode.DocumentSelector = HOST_LANGUAGES.flatMap(
+const HOST_SELECTOR: vscode.DocumentSelector = HOST_LANGUAGE_IDS.flatMap(
   (language) => HOST_SCHEMES.map((scheme) => ({ language, scheme })),
 );
 
@@ -56,7 +56,7 @@ const toRegionRange = (range: vscode.Range): RegionRange => ({
 });
 
 const isHostDocument = (document: vscode.TextDocument) =>
-  (HOST_LANGUAGES as readonly string[]).includes(document.languageId) &&
+  HOST_LANGUAGE_IDS.includes(document.languageId) &&
   (HOST_SCHEMES as readonly string[]).includes(document.uri.scheme);
 
 export const readLanguageFeaturesConfig = (): LanguageFeaturesConfig => {

@@ -6,9 +6,37 @@ export const SUB_VIRTUAL_DOCUMENT_STRATEGY_CONFIG = "virtualDocumentStrategy";
 export const VIRTUAL_DOCUMENT_STRATEGY_CONFIG = `${packageJson.name}.${SUB_VIRTUAL_DOCUMENT_STRATEGY_CONFIG}`;
 export const SUB_LANGUAGE_FEATURES_CONFIG = "languageFeatures";
 export const LANGUAGE_FEATURES_CONFIG = `${packageJson.name}.${SUB_LANGUAGE_FEATURES_CONFIG}`;
-export const VERSION_STATE = "version";
 export const VIRTUAL_DOCUMENT_SCHEME = "embedded-languages";
 export const PRE_RELEASE = process.env.PRE_RELEASE === "true";
+
+export type HostParserFamily = "yaml" | "markdown";
+
+export interface HostLanguageSpec {
+  languageId: string;
+  scopeName: string;
+  parserFamily: HostParserFamily;
+}
+
+export const HOST_LANGUAGES: readonly HostLanguageSpec[] = [
+  { languageId: "yaml", parserFamily: "yaml", scopeName: "source.yaml" },
+  {
+    languageId: "github-actions-workflow",
+    parserFamily: "yaml",
+    scopeName: "source.github-actions-workflow",
+  },
+  {
+    languageId: "markdown",
+    parserFamily: "markdown",
+    scopeName: "text.html.markdown",
+  },
+];
+
+export const HOST_LANGUAGE_IDS = HOST_LANGUAGES.map((h) => h.languageId);
+
+export const getHostLanguageSpec = (
+  languageId: string,
+): HostLanguageSpec | undefined =>
+  HOST_LANGUAGES.find((h) => h.languageId === languageId);
 
 export type VirtualDocumentStrategy = "tempFiles" | "inMemory";
 

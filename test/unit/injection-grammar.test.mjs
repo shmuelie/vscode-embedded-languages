@@ -53,12 +53,20 @@ describe("Injection grammar generation", () => {
     const pkg = new Package(grammars).valueOf();
     assert.equal(pkg.contributes.grammars.length, 3);
     assert.equal(
-      pkg.contributes.grammars[0].embeddedLanguages["meta.embedded.inline.ts"],
+      pkg.contributes.grammars[0].embeddedLanguages[
+        "meta.embedded.inline.typescript"
+      ],
       "typescript",
     );
     assert.equal(
-      pkg.contributes.grammars[2].embeddedLanguages["meta.embedded.block.ts"],
-      "typescript",
+      pkg.contributes.grammars[2].embeddedLanguages["meta.embedded.block.cpp"],
+      "cpp",
+    );
+    assert.equal(
+      pkg.contributes.grammars[0].embeddedLanguages[
+        "meta.embedded.inline.c\\+\\+"
+      ],
+      undefined,
     );
   });
 });
