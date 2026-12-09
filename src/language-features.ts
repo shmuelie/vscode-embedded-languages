@@ -10,12 +10,18 @@ import {
   getRegionAtPosition,
   getRegionsInRange,
   hostToVirtual,
-  reindentInsertedText,
   virtualEditToHost,
   virtualRangeToHost,
   virtualToHost,
 } from "./regions";
 import { HOST_LANGUAGE_IDS } from "./constants";
+import {
+  CompletionRangeInput,
+  commandReferencesVirtualUri,
+  isAllowedNavigationUri,
+  mapCodeActionEditEntries,
+  mapCompletionData,
+} from "./mappers";
 import { parseLanguageFeaturesConfig } from "./utils";
 import {
   VirtualDocumentEntry,
@@ -73,22 +79,31 @@ const isLocationLink = (
 const mapLocation = (
   loc: vscode.Location,
   entry: VirtualDocumentEntry,
-): vscode.Location => {
-  if (loc.uri.toString() !== entry.virtualUriString) {
-    return loc;
+): vscode.Location | undefined => {
+  if (loc.uri.toString() === entry.virtualUriString) {
+    return new vscode.Location(
+      entry.hostUri,
+      toVscodeRange(virtualRangeToHost(entry.region, toRegionRange(loc.range))),
+    );
   }
-  return new vscode.Location(
-    entry.hostUri,
-    toVscodeRange(virtualRangeToHost(entry.region, toRegionRange(loc.range))),
-  );
+  if (!isAllowedNavigationUri(loc.uri, entry.virtualUriString)) {
+    return undefined;
+  }
+  return loc;
 };
 
 const mapLocationOrLink = (
   item: vscode.Location | vscode.LocationLink,
   entry: VirtualDocumentEntry,
-): vscode.Location | vscode.LocationLink => {
+): vscode.Location | vscode.LocationLink | undefined => {
   if (isLocationLink(item)) {
     const isSelf = item.targetUri.toString() === entry.virtualUriString;
+    if (
+      !isSelf &&
+      !isAllowedNavigationUri(item.targetUri, entry.virtualUriString)
+    ) {
+      return undefined;
+    }
     return {
       originSelectionRange: item.originSelectionRange
         ? toVscodeRange(
@@ -123,84 +138,117 @@ const mapCompletionItem = (
   item: vscode.CompletionItem,
   region: EmbeddedRegion,
   fallbackVirtualLine: number,
+  virtualUriString: string,
 ): vscode.CompletionItem => {
-  let virtualInsertLine = fallbackVirtualLine;
-
+  let rangeInput: CompletionRangeInput | undefined;
   if (item.range instanceof vscode.Range) {
-    virtualInsertLine = item.range.start.line;
-    item.range = toVscodeRange(
-      virtualRangeToHost(region, toRegionRange(item.range)),
-    );
+    rangeInput = { single: toRegionRange(item.range) };
   } else if (item.range) {
-    virtualInsertLine = item.range.inserting.start.line;
-    item.range = {
-      inserting: toVscodeRange(
-        virtualRangeToHost(region, toRegionRange(item.range.inserting)),
-      ),
-      replacing: toVscodeRange(
-        virtualRangeToHost(region, toRegionRange(item.range.replacing)),
-      ),
+    rangeInput = {
+      inserting: toRegionRange(item.range.inserting),
+      replacing: toRegionRange(item.range.replacing),
     };
   }
 
-  if (typeof item.insertText === "string" && item.insertText.includes("\n")) {
-    item.insertText = reindentInsertedText(
-      region,
-      virtualInsertLine,
-      item.insertText,
-    );
-  } else if (
-    item.insertText instanceof vscode.SnippetString &&
-    item.insertText.value.includes("\n")
-  ) {
-    item.insertText = new vscode.SnippetString(
-      reindentInsertedText(region, virtualInsertLine, item.insertText.value),
+  const rawInsertText =
+    typeof item.insertText === "string"
+      ? item.insertText
+      : item.insertText instanceof vscode.SnippetString
+        ? item.insertText.value
+        : undefined;
+
+  const rawAdditional = item.additionalTextEdits?.map((edit) => ({
+    range: toRegionRange(edit.range),
+    newText: edit.newText,
+  }));
+
+  const mapped = mapCompletionData(
+    region,
+    fallbackVirtualLine,
+    rangeInput,
+    rawInsertText,
+    rawAdditional,
+    item.command,
+    virtualUriString,
+  );
+
+  if (mapped.range?.single) {
+    item.range = toVscodeRange(mapped.range.single);
+  } else if (mapped.range?.inserting && mapped.range?.replacing) {
+    item.range = {
+      inserting: toVscodeRange(mapped.range.inserting),
+      replacing: toVscodeRange(mapped.range.replacing),
+    };
+  }
+
+  if (mapped.insertText !== undefined) {
+    if (typeof item.insertText === "string") {
+      item.insertText = mapped.insertText;
+    } else if (item.insertText instanceof vscode.SnippetString) {
+      item.insertText = new vscode.SnippetString(mapped.insertText);
+    }
+  }
+
+  if (mapped.additionalTextEdits) {
+    item.additionalTextEdits = mapped.additionalTextEdits.map(
+      (edit) => new vscode.TextEdit(toVscodeRange(edit.range), edit.newText),
     );
   }
 
-  if (item.additionalTextEdits) {
-    item.additionalTextEdits = item.additionalTextEdits.map((edit) => {
-      const mapped = virtualEditToHost(region, {
-        range: toRegionRange(edit.range),
-        newText: edit.newText,
-      });
-      return new vscode.TextEdit(toVscodeRange(mapped.range), mapped.newText);
-    });
+  if (mapped.stripCommand) {
+    item.command = undefined;
   }
 
   return item;
 };
 
+const isVscodeCommand = (
+  action: vscode.Command | vscode.CodeAction,
+): action is vscode.Command => typeof action.command === "string";
+
 const mapCodeAction = (
   action: vscode.Command | vscode.CodeAction,
   entry: VirtualDocumentEntry,
-): vscode.Command | vscode.CodeAction => {
-  if (!("title" in action) || !("edit" in action)) {
-    return action;
+): vscode.Command | vscode.CodeAction | undefined => {
+  if (isVscodeCommand(action)) {
+    return commandReferencesVirtualUri(action, entry.virtualUriString)
+      ? undefined
+      : action;
   }
 
   if (action.edit) {
+    const entries = action.edit.entries().map(([uri, edits]) => ({
+      uriString: uri.toString(),
+      edits: edits.map((edit) => ({
+        range: toRegionRange(edit.range),
+        newText: edit.newText,
+      })),
+    }));
+    const mapped = mapCodeActionEditEntries(
+      entries,
+      action.edit.size,
+      entry.region,
+      entry.virtualUriString,
+      entry.hostUriString,
+    );
+    if (mapped.hasUnsupportedOperations || mapped.hostEdits.length === 0) {
+      return undefined;
+    }
     const newEdit = new vscode.WorkspaceEdit();
-    for (const [uri, edits] of action.edit.entries()) {
-      if (uri.toString() === entry.virtualUriString) {
-        for (const edit of edits) {
-          const mapped = virtualEditToHost(entry.region, {
-            range: toRegionRange(edit.range),
-            newText: edit.newText,
-          });
-          newEdit.replace(
-            entry.hostUri,
-            toVscodeRange(mapped.range),
-            mapped.newText,
-          );
-        }
-      } else {
-        for (const edit of edits) {
-          newEdit.replace(uri, edit.range, edit.newText);
-        }
-      }
+    for (const edit of mapped.hostEdits) {
+      newEdit.replace(entry.hostUri, toVscodeRange(edit.range), edit.newText);
     }
     action.edit = newEdit;
+  }
+
+  if (
+    action.command &&
+    commandReferencesVirtualUri(action.command, entry.virtualUriString)
+  ) {
+    if (!action.edit) {
+      return undefined;
+    }
+    action.command = undefined;
   }
 
   return action;
@@ -220,13 +268,17 @@ const mapInlayHint = (
   let mappedLabel = hint.label;
   if (Array.isArray(hint.label)) {
     mappedLabel = hint.label.map((part) => {
-      if (!part.location) {
-        return part;
-      }
       const cloned = new vscode.InlayHintLabelPart(part.value);
       cloned.tooltip = part.tooltip;
-      cloned.command = part.command;
-      cloned.location = mapLocation(part.location, entry);
+      if (
+        part.command &&
+        !commandReferencesVirtualUri(part.command, entry.virtualUriString)
+      ) {
+        cloned.command = part.command;
+      }
+      if (part.location) {
+        cloned.location = mapLocation(part.location, entry);
+      }
       return cloned;
     });
   }
@@ -252,14 +304,19 @@ const mapInlayHint = (
 
 export class EmbeddedLanguageFeatures implements vscode.Disposable {
   readonly #virtualDocs: VirtualDocumentManager;
+  readonly #outputChannel: vscode.OutputChannel;
   readonly #diagnosticCollection: vscode.DiagnosticCollection;
   readonly #syncTimers = new Map<string, ReturnType<typeof setTimeout>>();
   readonly #persistentDisposables: vscode.Disposable[] = [];
   #featureDisposables: vscode.Disposable[] = [];
   #config: LanguageFeaturesConfig;
 
-  constructor(virtualDocs: VirtualDocumentManager) {
+  constructor(
+    virtualDocs: VirtualDocumentManager,
+    outputChannel: vscode.OutputChannel,
+  ) {
     this.#virtualDocs = virtualDocs;
+    this.#outputChannel = outputChannel;
     this.#diagnosticCollection = vscode.languages.createDiagnosticCollection(
       packageJson.name,
     );
@@ -344,14 +401,15 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
               if (!resolved || token.isCancellationRequested) {
                 return undefined;
               }
-              const list =
-                await vscode.commands.executeCommand<vscode.CompletionList>(
-                  "vscode.executeCompletionItemProvider",
-                  resolved.entry.virtualUri,
-                  resolved.virtualPosition,
-                  context.triggerCharacter,
-                  100,
-                );
+              const list = await this.#executeProvider<vscode.CompletionList>(
+                "completion",
+                resolved.entry,
+                "vscode.executeCompletionItemProvider",
+                resolved.entry.virtualUri,
+                resolved.virtualPosition,
+                context.triggerCharacter,
+                100,
+              );
               if (!list) {
                 return undefined;
               }
@@ -360,6 +418,7 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
                   item,
                   resolved.entry.region,
                   resolved.virtualPosition.line,
+                  resolved.entry.virtualUriString,
                 ),
               );
               return new vscode.CompletionList(items, list.isIncomplete);
@@ -381,7 +440,9 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
             if (!resolved || token.isCancellationRequested) {
               return undefined;
             }
-            const hovers = await vscode.commands.executeCommand<vscode.Hover[]>(
+            const hovers = await this.#executeProvider<vscode.Hover[]>(
+              "hover",
+              resolved.entry,
               "vscode.executeHoverProvider",
               resolved.entry.virtualUri,
               resolved.virtualPosition,
@@ -426,7 +487,9 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
               if (!resolved || token.isCancellationRequested) {
                 return undefined;
               }
-              return vscode.commands.executeCommand<vscode.SignatureHelp>(
+              return this.#executeProvider<vscode.SignatureHelp>(
+                "signatureHelp",
+                resolved.entry,
                 "vscode.executeSignatureHelpProvider",
                 resolved.entry.virtualUri,
                 resolved.virtualPosition,
@@ -460,9 +523,9 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
               if (!resolved || token.isCancellationRequested) {
                 return undefined;
               }
-              const edits = await vscode.commands.executeCommand<
-                vscode.TextEdit[]
-              >(
+              const edits = await this.#executeProvider<vscode.TextEdit[]>(
+                "formatting",
+                resolved.entry,
                 "vscode.executeFormatRangeProvider",
                 resolved.entry.virtualUri,
                 resolved.virtualRange,
@@ -498,9 +561,11 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
             if (!resolved || token.isCancellationRequested) {
               return undefined;
             }
-            const results = await vscode.commands.executeCommand<
+            const results = await this.#executeProvider<
               (vscode.Location | vscode.LocationLink)[]
             >(
+              "definition",
+              resolved.entry,
               "vscode.executeDefinitionProvider",
               resolved.entry.virtualUri,
               resolved.virtualPosition,
@@ -508,9 +573,12 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
             if (!results || results.length === 0) {
               return undefined;
             }
-            return results.map((loc) =>
-              mapLocationOrLink(loc, resolved.entry),
-            ) as vscode.Definition | vscode.LocationLink[];
+            return results
+              .map((loc) => mapLocationOrLink(loc, resolved.entry))
+              .filter(
+                (loc): loc is vscode.Location | vscode.LocationLink =>
+                  loc !== undefined,
+              ) as vscode.Definition | vscode.LocationLink[];
           },
         }),
         vscode.languages.registerDocumentHighlightProvider(HOST_SELECTOR, {
@@ -522,9 +590,11 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
             if (!resolved || token.isCancellationRequested) {
               return undefined;
             }
-            const highlights = await vscode.commands.executeCommand<
+            const highlights = await this.#executeProvider<
               vscode.DocumentHighlight[]
             >(
+              "documentHighlights",
+              resolved.entry,
               "vscode.executeDocumentHighlights",
               resolved.entry.virtualUri,
               resolved.virtualPosition,
@@ -560,9 +630,11 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
             if (!resolved || token.isCancellationRequested) {
               return undefined;
             }
-            const actions = await vscode.commands.executeCommand<
+            const actions = await this.#executeProvider<
               (vscode.Command | vscode.CodeAction)[]
             >(
+              "codeActions",
+              resolved.entry,
               "vscode.executeCodeActionProvider",
               resolved.entry.virtualUri,
               resolved.virtualRange,
@@ -572,9 +644,12 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
             if (!actions || actions.length === 0) {
               return undefined;
             }
-            return actions.map((action) =>
-              mapCodeAction(action, resolved.entry),
-            );
+            return actions
+              .map((action) => mapCodeAction(action, resolved.entry))
+              .filter(
+                (action): action is vscode.Command | vscode.CodeAction =>
+                  action !== undefined,
+              );
           },
         }),
       );
@@ -632,9 +707,9 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
                 ),
               );
 
-              const hints = await vscode.commands.executeCommand<
-                vscode.InlayHint[]
-              >(
+              const hints = await this.#executeProvider<vscode.InlayHint[]>(
+                "inlayHints",
+                entry,
                 "vscode.executeInlayHintProvider",
                 entry.virtualUri,
                 virtualRange,
@@ -742,6 +817,23 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
     };
   }
 
+  async #executeProvider<T>(
+    feature: string,
+    entry: VirtualDocumentEntry,
+    command: string,
+    ...args: unknown[]
+  ): Promise<T | undefined> {
+    try {
+      return await vscode.commands.executeCommand<T>(command, ...args);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.#outputChannel.appendLine(
+        `[${feature}] ${command} failed for ${entry.hostUriString} -> ${entry.virtualUriString} (${entry.region.languageId}): ${message}`,
+      );
+      return undefined;
+    }
+  }
+
   #scheduleDiagnosticSync(document: vscode.TextDocument) {
     if (!this.#config.enabled || !this.#config.diagnostics) {
       return;
@@ -762,8 +854,16 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
       ) {
         return;
       }
-      const entries = await this.#virtualDocs.syncHostDocument(document);
-      this.#refreshHostDiagnostics(document.uri, entries);
+      try {
+        const entries = await this.#virtualDocs.syncHostDocument(document);
+        this.#refreshHostDiagnostics(document.uri, entries);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        this.#outputChannel.appendLine(
+          `[diagnostics] syncHostDocument failed for ${key}: ${message}`,
+        );
+        this.#diagnosticCollection.delete(document.uri);
+      }
     }, 350);
 
     this.#syncTimers.set(key, timer);
@@ -817,10 +917,17 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
           ? `${diag.source} (${entry.region.languageId})`
           : entry.region.languageId;
         if (diag.relatedInformation) {
-          mapped.relatedInformation = diag.relatedInformation.map((info) => {
-            const loc = mapLocation(info.location, entry);
-            return new vscode.DiagnosticRelatedInformation(loc, info.message);
-          });
+          mapped.relatedInformation = diag.relatedInformation
+            .map((info) => {
+              const loc = mapLocation(info.location, entry);
+              return loc
+                ? new vscode.DiagnosticRelatedInformation(loc, info.message)
+                : undefined;
+            })
+            .filter(
+              (info): info is vscode.DiagnosticRelatedInformation =>
+                info !== undefined,
+            );
         }
         mappedDiagnostics.push(mapped);
       }
