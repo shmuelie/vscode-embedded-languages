@@ -1,0 +1,114 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: "Publish as a pre-release"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Validate release version and branch reachability
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          DISPATCH_PRERELEASE: ${{ inputs.prerelease == true }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git merge-base --is-ancestor HEAD origin/main
+
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$EVENT_NAME" = "push" ]; then
+            TAG="$REF_NAME"
+            IS_DISPATCH="false"
+          else
+            IS_DISPATCH="true"
+            if [ "$DISPATCH_PRERELEASE" = "true" ]; then
+              TAG="v${PKG_VERSION}-pre.${RUN_NUMBER}"
+            else
+              TAG="v${PKG_VERSION}"
+            fi
+          fi
+
+          META_JSON="$(node scripts/release-notes.mjs --tag "$TAG" --out release-notes.md)"
+          TAG_VERSION="$(node -e "console.log(JSON.parse(process.argv[1]).version)" "$META_JSON")"
+          TAG_PRERELEASE="$(node -e "console.log(JSON.parse(process.argv[1]).prerelease)" "$META_JSON")"
+          HAS_CHANGELOG="$(node -e "console.log(JSON.parse(process.argv[1]).hasChangelog)" "$META_JSON")"
+
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag version ($TAG_VERSION) does not match package.json version ($PKG_VERSION)." >&2
+            exit 1
+          fi
+
+          {
+            echo "tag=$TAG"
+            echo "version=$PKG_VERSION"
+            echo "prerelease=$TAG_PRERELEASE"
+            echo "is_dispatch=$IS_DISPATCH"
+            echo "has_changelog=$HAS_CHANGELOG"
+          } >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Package VSIX
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+            npm run package:pre
+          else
+            npm run package
+          fi
+          VSIX="embedded-languages-${{ steps.meta.outputs.version }}.vsix"
+          sha256sum "$VSIX" > "${VSIX}.sha256"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          VSIX="embedded-languages-${{ steps.meta.outputs.version }}.vsix"
+          ARGS=("$TAG" "$VSIX" "${VSIX}.sha256" "--title" "$TAG" "--generate-notes")
+
+          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+            ARGS+=("--prerelease")
+          fi
+          if [ "${{ steps.meta.outputs.is_dispatch }}" = "true" ]; then
+            ARGS+=("--target" "${{ github.sha }}")
+          else
+            ARGS+=("--verify-tag")
+          fi
+          if [ "${{ steps.meta.outputs.has_changelog }}" = "true" ]; then
+            NOTES="$(cat release-notes.md)"
+            ARGS+=("--notes" "$NOTES")
+          fi
+
+          gh release create "${ARGS[@]}"
