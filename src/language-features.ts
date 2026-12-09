@@ -278,7 +278,6 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
           return;
         }
         if (isHostDocument(doc)) {
-          this.#virtualDocs.invalidateDocument(doc.uri);
           this.#scheduleDiagnosticSync(doc);
         }
       }),
@@ -293,7 +292,6 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
           this.#syncTimers.delete(key);
         }
         this.#diagnosticCollection.delete(doc.uri);
-        this.#virtualDocs.releaseHostDocument(doc.uri);
       }),
       vscode.languages.onDidChangeDiagnostics((event) => {
         if (!this.#config.enabled || !this.#config.diagnostics) {
