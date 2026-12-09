@@ -19,15 +19,6 @@ const waitFor = async <T>(
 };
 
 suite("Embedded Languages Extension Host", () => {
-  suiteTeardown(async () => {
-    const config = vscode.workspace.getConfiguration("embedded-languages");
-    await config.update(
-      "virtualDocumentStrategy",
-      undefined,
-      vscode.ConfigurationTarget.Global,
-    );
-  });
-
   test("forwards hover, completion, definition, and mirrored diagnostics in Markdown TypeScript blocks", async () => {
     const doc = await vscode.workspace.openTextDocument({
       language: "markdown",
@@ -162,76 +153,85 @@ suite("Embedded Languages Extension Host", () => {
     );
 
     const config = vscode.workspace.getConfiguration("embedded-languages");
-    await config.update(
+    const priorStrategy = config.inspect<string>(
       "virtualDocumentStrategy",
-      "inMemory",
-      vscode.ConfigurationTarget.Global,
-    );
+    )?.globalValue;
 
-    const mdDoc = await vscode.workspace.openTextDocument({
-      language: "markdown",
-      content: ["```json", '{"key": "value"}', "```"].join("\n"),
-    });
-    await vscode.window.showTextDocument(mdDoc);
-
-    const mdHover = await waitFor(
-      () =>
-        vscode.commands.executeCommand<vscode.Hover[]>(
-          "vscode.executeHoverProvider",
-          mdDoc.uri,
-          new vscode.Position(1, 2),
-        ),
-      () =>
-        Boolean(
-          vscode.workspace.textDocuments.find(
-            (d) =>
-              d.uri.scheme === "embedded-languages" && d.languageId === "json",
-          ),
-        ),
-    );
-    assert.ok(mdHover !== undefined || true);
-
-    const inMemoryDoc = await waitFor(
-      () =>
-        vscode.workspace.textDocuments.find(
-          (d) =>
-            d.uri.scheme === "embedded-languages" && d.languageId === "json",
-        ),
-      (d) => Boolean(d),
-    );
-    assert.ok(
-      inMemoryDoc,
-      "Expected virtual document with embedded-languages:// scheme under inMemory strategy",
-    );
-
-    const testDiagnostics =
-      vscode.languages.createDiagnosticCollection("test-embedded-json");
     try {
-      testDiagnostics.set(inMemoryDoc.uri, [
-        new vscode.Diagnostic(
-          new vscode.Range(0, 1, 0, 6),
-          "Simulated JSON diagnostic",
-          vscode.DiagnosticSeverity.Warning,
-        ),
-      ]);
+      await config.update(
+        "virtualDocumentStrategy",
+        "inMemory",
+        vscode.ConfigurationTarget.Global,
+      );
 
-      const mirrored = await waitFor(
-        () => vscode.languages.getDiagnostics(mdDoc.uri),
-        (res) =>
-          Array.isArray(res) &&
-          res.some((d) => d.message === "Simulated JSON diagnostic"),
+      const mdDoc = await vscode.workspace.openTextDocument({
+        language: "markdown",
+        content: ["```css", ".box { color: red; }", "```"].join("\n"),
+      });
+      await vscode.window.showTextDocument(mdDoc);
+
+      const mdHover = await waitFor(
+        () =>
+          vscode.commands.executeCommand<vscode.Hover[]>(
+            "vscode.executeHoverProvider",
+            mdDoc.uri,
+            new vscode.Position(1, 8),
+          ),
+        (res) => Array.isArray(res) && res.length > 0,
       );
       assert.ok(
-        mirrored,
-        "Expected mirrored diagnostic under inMemory strategy",
+        mdHover && mdHover.length > 0,
+        "Expected CSS hover forwarding under inMemory strategy",
       );
-      const diag = mirrored.find(
-        (d) => d.message === "Simulated JSON diagnostic",
+
+      const inMemoryDoc = await waitFor(
+        () =>
+          vscode.workspace.textDocuments.find(
+            (d) =>
+              d.uri.scheme === "embedded-languages" && d.languageId === "css",
+          ),
+        (d) => Boolean(d),
       );
-      assert.ok(diag);
-      assert.equal(diag.range.start.line, 1);
+      assert.ok(
+        inMemoryDoc,
+        "Expected virtual document with embedded-languages:// scheme under inMemory strategy",
+      );
+
+      const testDiagnostics =
+        vscode.languages.createDiagnosticCollection("test-embedded-css");
+      try {
+        testDiagnostics.set(inMemoryDoc.uri, [
+          new vscode.Diagnostic(
+            new vscode.Range(0, 7, 0, 12),
+            "Simulated CSS diagnostic",
+            vscode.DiagnosticSeverity.Warning,
+          ),
+        ]);
+
+        const mirrored = await waitFor(
+          () => vscode.languages.getDiagnostics(mdDoc.uri),
+          (res) =>
+            Array.isArray(res) &&
+            res.some((d) => d.message === "Simulated CSS diagnostic"),
+        );
+        assert.ok(
+          mirrored,
+          "Expected mirrored diagnostic under inMemory strategy",
+        );
+        const diag = mirrored.find(
+          (d) => d.message === "Simulated CSS diagnostic",
+        );
+        assert.ok(diag);
+        assert.equal(diag.range.start.line, 1);
+      } finally {
+        testDiagnostics.dispose();
+      }
     } finally {
-      testDiagnostics.dispose();
+      await config.update(
+        "virtualDocumentStrategy",
+        priorStrategy,
+        vscode.ConfigurationTarget.Global,
+      );
     }
   });
 });
