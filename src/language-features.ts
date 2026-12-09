@@ -17,10 +17,14 @@ import {
 import { HOST_LANGUAGE_IDS } from "./constants";
 import {
   CompletionRangeInput,
+  MappedSemanticToken,
+  SemanticTokenLegendRegistry,
   commandReferencesVirtualUri,
+  decodeAndRemapSemanticTokens,
   isAllowedNavigationUri,
   mapCodeActionEditEntries,
   mapCompletionData,
+  sortSemanticTokens,
 } from "./mappers";
 import { parseLanguageFeaturesConfig } from "./utils";
 import {
@@ -306,9 +310,13 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
   readonly #virtualDocs: VirtualDocumentManager;
   readonly #outputChannel: vscode.OutputChannel;
   readonly #diagnosticCollection: vscode.DiagnosticCollection;
+  readonly #legendRegistry = new SemanticTokenLegendRegistry();
+  readonly #semanticTokensChangedEmitter = new vscode.EventEmitter<void>();
   readonly #syncTimers = new Map<string, ReturnType<typeof setTimeout>>();
   readonly #persistentDisposables: vscode.Disposable[] = [];
   #featureDisposables: vscode.Disposable[] = [];
+  #semanticTokenDisposables: vscode.Disposable[] = [];
+  #legendRefreshPending = false;
   #config: LanguageFeaturesConfig;
 
   constructor(
@@ -324,6 +332,7 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
 
     this.#persistentDisposables.push(
       this.#diagnosticCollection,
+      this.#semanticTokensChangedEmitter,
       vscode.workspace.onDidOpenTextDocument((doc) => {
         if (isHostDocument(doc) && !this.#virtualDocs.isVirtualUri(doc.uri)) {
           this.#scheduleDiagnosticSync(doc);
@@ -363,6 +372,7 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
 
   reconfigure() {
     this.#disposeFeatures();
+    this.#disposeSemanticTokenProviders();
     this.#config = readLanguageFeaturesConfig();
 
     if (!this.#config.enabled) {
@@ -378,6 +388,11 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
           this.#scheduleDiagnosticSync(doc);
         }
       }
+    }
+
+    if (this.#config.semanticTokens) {
+      this.#registerSemanticTokenProviders();
+      this.#semanticTokensChangedEmitter.fire();
     }
 
     if (this.#config.completion) {
@@ -943,12 +958,206 @@ export class EmbeddedLanguageFeatures implements vscode.Disposable {
     this.#featureDisposables = [];
   }
 
+  #disposeSemanticTokenProviders() {
+    for (const disposable of this.#semanticTokenDisposables) {
+      disposable.dispose();
+    }
+    this.#semanticTokenDisposables = [];
+  }
+
+  #registerSemanticTokenProviders() {
+    this.#disposeSemanticTokenProviders();
+    const legend = new vscode.SemanticTokensLegend(
+      this.#legendRegistry.tokenTypes,
+      this.#legendRegistry.tokenModifiers,
+    );
+
+    this.#semanticTokenDisposables.push(
+      vscode.languages.registerDocumentRangeSemanticTokensProvider(
+        HOST_SELECTOR,
+        {
+          onDidChangeSemanticTokens: this.#semanticTokensChangedEmitter.event,
+          provideDocumentRangeSemanticTokens: (document, range, token) =>
+            this.#provideSemanticTokens(document, range, legend, token),
+        },
+        legend,
+      ),
+      vscode.languages.registerDocumentSemanticTokensProvider(
+        HOST_SELECTOR,
+        {
+          onDidChangeSemanticTokens: this.#semanticTokensChangedEmitter.event,
+          provideDocumentSemanticTokens: (document, token) =>
+            this.#provideSemanticTokens(document, undefined, legend, token),
+        },
+        legend,
+      ),
+    );
+  }
+
+  async #provideSemanticTokens(
+    document: vscode.TextDocument,
+    range: vscode.Range | undefined,
+    legend: vscode.SemanticTokensLegend,
+    token: vscode.CancellationToken,
+  ): Promise<vscode.SemanticTokens | undefined> {
+    if (
+      token.isCancellationRequested ||
+      this.#virtualDocs.isVirtualUri(document.uri)
+    ) {
+      return undefined;
+    }
+
+    const allRegions = this.#virtualDocs.getRegions(document);
+    const targetRegions = range
+      ? getRegionsInRange(allRegions, toRegionRange(range))
+      : allRegions;
+    if (targetRegions.length === 0) {
+      return undefined;
+    }
+
+    const collected: MappedSemanticToken[] = [];
+    const filterRange = range ? toRegionRange(range) : undefined;
+    let legendExpanded = false;
+
+    for (const region of targetRegions) {
+      if (token.isCancellationRequested) {
+        return undefined;
+      }
+
+      const entry = await this.#virtualDocs.ensureVirtualDocument(
+        document,
+        region,
+      );
+      if (!entry || token.isCancellationRequested) {
+        continue;
+      }
+
+      let virtualRange: vscode.Range | undefined;
+      if (range) {
+        const startLine = Math.max(range.start.line, region.startLine);
+        const endLine = Math.min(range.end.line, region.endLine);
+        const startChar =
+          startLine === range.start.line ? range.start.character : 0;
+        const endChar =
+          endLine === range.end.line
+            ? range.end.character
+            : document.lineAt(endLine).text.length;
+        virtualRange = new vscode.Range(
+          toVscodePos(
+            hostToVirtual(region, { line: startLine, character: startChar }),
+          ),
+          toVscodePos(
+            hostToVirtual(region, { line: endLine, character: endChar }),
+          ),
+        );
+      }
+
+      let sourceLegend: vscode.SemanticTokensLegend | undefined;
+      let sourceTokens: vscode.SemanticTokens | undefined;
+
+      if (virtualRange) {
+        sourceLegend = await this.#executeProvider<vscode.SemanticTokensLegend>(
+          "semanticTokensLegend",
+          entry,
+          "vscode.provideDocumentRangeSemanticTokensLegend",
+          entry.virtualUri,
+          virtualRange,
+        );
+        if (sourceLegend) {
+          sourceTokens = await this.#executeProvider<vscode.SemanticTokens>(
+            "semanticTokens",
+            entry,
+            "vscode.provideDocumentRangeSemanticTokens",
+            entry.virtualUri,
+            virtualRange,
+          );
+        }
+      }
+
+      if (!sourceLegend || !sourceTokens) {
+        sourceLegend = await this.#executeProvider<vscode.SemanticTokensLegend>(
+          "semanticTokensLegend",
+          entry,
+          "vscode.provideDocumentSemanticTokensLegend",
+          entry.virtualUri,
+        );
+        if (sourceLegend) {
+          sourceTokens = await this.#executeProvider<vscode.SemanticTokens>(
+            "semanticTokens",
+            entry,
+            "vscode.provideDocumentSemanticTokens",
+            entry.virtualUri,
+          );
+        }
+      }
+
+      if (
+        !sourceLegend ||
+        !sourceTokens ||
+        sourceTokens.data.length === 0 ||
+        token.isCancellationRequested
+      ) {
+        continue;
+      }
+
+      if (
+        this.#legendRegistry.ensureLegend(
+          sourceLegend.tokenTypes,
+          sourceLegend.tokenModifiers,
+        )
+      ) {
+        legendExpanded = true;
+      }
+
+      const activeRegistry = new SemanticTokenLegendRegistry();
+      // Remap against the legend currently registered with VS Code so indices never go out of bounds.
+      activeRegistry.ensureLegend(legend.tokenTypes, legend.tokenModifiers);
+
+      collected.push(
+        ...decodeAndRemapSemanticTokens(
+          sourceTokens.data,
+          sourceLegend.tokenTypes,
+          sourceLegend.tokenModifiers,
+          activeRegistry,
+          region,
+          allRegions,
+          filterRange,
+        ),
+      );
+    }
+
+    if (legendExpanded && !this.#legendRefreshPending) {
+      this.#legendRefreshPending = true;
+      queueMicrotask(() => {
+        this.#legendRefreshPending = false;
+        if (this.#config.enabled && this.#config.semanticTokens) {
+          this.#registerSemanticTokenProviders();
+          this.#semanticTokensChangedEmitter.fire();
+        }
+      });
+    }
+
+    const ordered = sortSemanticTokens(collected);
+    const builder = new vscode.SemanticTokensBuilder(legend);
+    for (const item of ordered) {
+      builder.push(
+        item.line,
+        item.character,
+        item.length,
+        item.tokenTypeIndex,
+        item.tokenModifiersBitmask,
+      );
+    }
+    return builder.build();
+  }
+
   dispose() {
     for (const timer of this.#syncTimers.values()) {
       clearTimeout(timer);
     }
     this.#syncTimers.clear();
     this.#disposeFeatures();
+    this.#disposeSemanticTokenProviders();
     for (const disposable of this.#persistentDisposables) {
       disposable.dispose();
     }

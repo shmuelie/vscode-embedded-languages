@@ -61,6 +61,7 @@ export interface LanguageFeaturesConfig {
   navigation: boolean;
   codeActions: boolean;
   inlayHints: boolean;
+  semanticTokens: boolean;
   diagnostics: boolean;
 }
 
@@ -73,8 +74,48 @@ export const DEFAULT_LANGUAGE_FEATURES_CONFIG: LanguageFeaturesConfig = {
   hover: true,
   inlayHints: true,
   navigation: true,
+  semanticTokens: true,
   signatureHelp: true,
 };
+
+export const STANDARD_SEMANTIC_TOKEN_TYPES: readonly string[] = [
+  "namespace",
+  "type",
+  "class",
+  "enum",
+  "interface",
+  "struct",
+  "typeParameter",
+  "parameter",
+  "variable",
+  "property",
+  "enumMember",
+  "event",
+  "function",
+  "method",
+  "macro",
+  "keyword",
+  "modifier",
+  "comment",
+  "string",
+  "number",
+  "regexp",
+  "operator",
+  "decorator",
+];
+
+export const STANDARD_SEMANTIC_TOKEN_MODIFIERS: readonly string[] = [
+  "declaration",
+  "definition",
+  "readonly",
+  "static",
+  "deprecated",
+  "abstract",
+  "async",
+  "modification",
+  "documentation",
+  "defaultLibrary",
+];
 
 export const LANGUAGE_EXTENSIONS: Record<string, string> = {
   bat: "bat",

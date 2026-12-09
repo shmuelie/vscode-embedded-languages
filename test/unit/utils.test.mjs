@@ -67,12 +67,14 @@ describe("Config and language utilities", () => {
     assert.deepEqual(
       parseLanguageFeaturesConfig({
         inlayHints: false,
+        semanticTokens: false,
         hover: false,
         completion: "invalid",
       }),
       {
         ...DEFAULT_LANGUAGE_FEATURES_CONFIG,
         inlayHints: false,
+        semanticTokens: false,
         hover: false,
       },
     );

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+- Forward LSP semantic highlighting (`DocumentRangeSemanticTokensProvider` and `DocumentSemanticTokensProvider`) into embedded YAML block-scalars and Markdown code blocks via `embedded-languages.languageFeatures.semanticTokens`
+
+### Fixed
+
+- Support Markdown blockquote-prefixed directives, unlabeled fences, and indented code blocks as well as nested `meta.embedded.block.markdown` injections in TextMate grammars
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
