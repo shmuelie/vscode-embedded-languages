@@ -333,9 +333,4 @@ export class TempFileBackend implements VirtualDocumentBackend {
 export const createTempFileBackend = (
   context: vscode.ExtensionContext,
   log: VirtualDocumentLogger,
-): VirtualDocumentBackend | undefined => {
-  if (context.globalStorageUri?.scheme !== "file") {
-    return undefined;
-  }
-  return new TempFileBackend(context, log);
-};
+): VirtualDocumentBackend | undefined => new TempFileBackend(context, log);

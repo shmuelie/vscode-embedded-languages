@@ -8,11 +8,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Added
 
-- Forward LSP semantic highlighting (`DocumentRangeSemanticTokensProvider` and `DocumentSemanticTokensProvider`) into embedded YAML block-scalars and Markdown code blocks via `embedded-languages.languageFeatures.semanticTokens`
+- Forward LSP semantic highlighting tokens into embedded YAML block-scalars and Markdown code blocks (configurable via `embedded-languages.languageFeatures.semanticTokens`)
+- Add VS Code Web (`browser`) bundle with automatic fallback to the `inMemory` virtual document strategy when local file storage is unavailable
+- Log rejected custom language patterns, strategy switches, and virtual-document failures to the **Embedded Languages** Output Channel
+- Contribute YAML directive snippets to `github-actions-workflow` files
+
+### Changed
+
+- Raise minimum supported VS Code version to `^1.96.0`
+- Allow go-to-definition targets across remote and virtual workspace URI schemes (such as `vscode-vfs` and `git`), while blocking unsafe or unrelated internal virtual URIs
 
 ### Fixed
 
-- Support Markdown blockquote-prefixed directives, unlabeled fences, and indented code blocks as well as nested `meta.embedded.block.markdown` injections in TextMate grammars
+- Support Markdown blockquote-prefixed directives, unlabeled/indented code blocks, nested YAML-in-Markdown blocks, and closing fences longer than the opening fence
+- Compute YAML explicit indentation (`|2`, `>2`) relative to sequence entry markers
+- Emit change notifications when recreating an open `inMemory` virtual document, guard async sync/diagnostics against stale document versions, and drain in-flight operations when switching strategies
+- Handle simultaneous changes to `include`, `virtualDocumentStrategy`, and `languageFeatures` settings together
+- Harden custom language regex validation, enforce region bounds on code-action host edits, verify post-save equality on temporary files, and expire abandoned temp-file sessions even across PID reuse
 
 ## [0.1.0] - 2026-12-09
 

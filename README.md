@@ -1,14 +1,12 @@
-<div align="center">
-
 # Embedded Languages
 
-</div>
+Get syntax highlighting and interactive language tooling—autocomplete, hover tooltips, signature help, range formatting, go-to-definition, document highlights, code actions, inlay hints, semantic highlighting _(unreleased on `main`)_, and mirrored diagnostics—within YAML block-scalars (`yaml`, `github-actions-workflow`) and Markdown code blocks (`markdown`).
 
-## Features
+Built-in TextMate grammars cover 60+ language aliases (50+ languages). Interactive tooling forwards requests to whatever compatible VS Code language extension is installed for the embedded language.
 
-Syntax highlighting (TextMate grammars plus LSP semantic tokens) and interactive language tooling (autocomplete, hover tooltips, signature help, range formatting, go-to-definition, document highlights, code actions, inlay hints, and mirrored diagnostics) within YAML block-scalars and Markdown code blocks for 60+ language aliases (50+ languages) and any custom language configured via `embedded-languages.include`.
+## Usage
 
-### Usage
+Try the included [YAML example](example.yaml) or [Markdown example](example.md) in VS Code to test hover, completion, and directives.
 
 #### YAML
 
@@ -67,19 +65,63 @@ not highlighted
 ```
 ````
 
+## How Language Tooling Works
+
+Because VS Code's built-in language servers expect a standalone document with its own language ID, this extension extracts each embedded region into a hidden stand-in **virtual document**, runs the installed language provider against that stand-in, and maps coordinates back into your YAML or Markdown file.
+
+| Strategy (`virtualDocumentStrategy`) | How it works                                                                         | Tradeoffs                                                                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `"tempFiles"` _(default)_            | Writes embedded regions to temporary `file://` files inside extension global storage | Broadest compatibility with file-scheme LSPs (TypeScript, Python, C#, Go, Rust), but writes plaintext copies of embedded regions to disk |
+| `"inMemory"`                         | Serves virtual text over a custom `embedded-languages://` URI scheme                 | Zero disk writes, but many language servers only attach to `file://` documents                                                           |
+
 ## Extension Settings
 
-| Name                                         | Description                                                                                                                                                                                                                                               |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `embedded-languages.include`                 | Application-scoped object mapping a language identifier to a TextMate `scopeName` or `{ name, scopeName, stripIndent, languageId }` for runtime language-tooling forwarding.                                                                              |
-| `embedded-languages.virtualDocumentStrategy` | `"tempFiles"` (default; writes temporary `file://` files in extension global storage so file-scheme LSPs like TypeScript, Python, C#, Go, and Rust attach) or `"inMemory"` (custom `embedded-languages://` URI scheme, zero disk I/O, fewer LSPs attach). |
-| `embedded-languages.languageFeatures`        | Toggle interactive tooling (`enabled`, `completion`, `hover`, `signatureHelp`, `formatting`, `navigation`, `codeActions`, `inlayHints`, `semanticTokens`, `diagnostics`).                                                                                 |
+| Name                                         | Description                                                                                                                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `embedded-languages.include`                 | Application-scoped map of custom language identifiers/patterns to a `scopeName` string or `{ name, scopeName, stripIndent, languageId }` object for runtime tooling forwarding.           |
+| `embedded-languages.virtualDocumentStrategy` | `"tempFiles"` (default; auto-falls back to `"inMemory"` in VS Code Web or when file storage is unavailable) or `"inMemory"`.                                                              |
+| `embedded-languages.languageFeatures`        | Toggle forwarding globally (`enabled`) or per feature (`completion`, `hover`, `signatureHelp`, `formatting`, `navigation`, `codeActions`, `inlayHints`, `semanticTokens`, `diagnostics`). |
 
-### Limitations & Notes
+### Example `settings.json`
 
-- **Build-time TextMate grammars & semantic highlighting**: Built-in TextMate syntax highlighting grammars are generated at build time (`npm run generate`). Entries added via `embedded-languages.include` configure runtime language-tooling forwarding dynamically (including LSP semantic highlighting when the embedded language provides semantic tokens) without modifying installed extension files.
-- **Workspace isolation**: Virtual documents live in extension global storage (`tempFiles`) or in memory (`inMemory`), not next to the host file on disk. Relative imports (e.g., `./module`) and workspace project configs (e.g., `tsconfig.json`, `pyproject.toml`) may not resolve relative to the host document's directory.
-- **Diagnostics**: Diagnostic mirroring forwards diagnostics published by language servers for open virtual documents (`onDidChangeDiagnostics`). Language providers that only compute diagnostics for visible editors or via VS Code pull diagnostics (such as the built-in TypeScript and JSON extensions when files are not open in a visible tab) may not publish background diagnostics, while hover, completion, signature help, formatting, navigation, code actions, and inlay hints continue to work.
+```json
+{
+  "embedded-languages.virtualDocumentStrategy": "tempFiles",
+  "embedded-languages.include": {
+    "pwsh": {
+      "name": "powershell",
+      "scopeName": "source.powershell",
+      "languageId": "powershell"
+    }
+  },
+  "embedded-languages.languageFeatures": {
+    "enabled": true,
+    "inlayHints": false
+  }
+}
+```
+
+- **Key (`"pwsh"`):** Identifier matched in `# embedded-languages: pwsh`, `# pwsh`, or ` ```pwsh `.
+- **`name`:** Canonical language name (defaults to the entry key).
+- **`languageId`:** VS Code language ID used for runtime tooling (defaults to `name`, then the entry key).
+- **`scopeName`:** TextMate scope name (used when generating built-in grammars).
+- **`stripIndent`:** Build-time YAML grammar option only (defaults to `false`). Runtime region extraction always strips base indentation.
+
+## Limitations & Notes
+
+- **Installed providers required:** This extension forwards requests to language extensions already installed in VS Code; it does not bundle language servers itself.
+- **Built-in vs. custom highlighting:** Built-in TextMate grammars are generated at package build time. Adding an entry to `embedded-languages.include` enables runtime language tooling (including LSP semantic highlighting if the target provider supports it), not custom TextMate highlighting.
+- **Disk persistence under `tempFiles`:** Embedded code regions (including unsaved edits and any secrets inside those regions) are written to extension global storage on disk and cleaned up best-effort on exit or expiration. Switch `embedded-languages.virtualDocumentStrategy` to `"inMemory"` if you want to avoid writing embedded content to disk.
+- **Workspace isolation:** Virtual documents do not live next to the host file, so relative imports (e.g., `./module`) and workspace project configs (e.g., `tsconfig.json`, `pyproject.toml`) may not resolve relative to the host document's directory.
+- **Code actions & edits:** Code actions that invoke commands referencing internal virtual URIs, target external files, or edit outside the embedded block are filtered out. Non-virtual commands returned by installed providers pass through.
+- **Diagnostics:** Diagnostic mirroring listens to `onDidChangeDiagnostics` for open virtual documents. Providers that only emit diagnostics for visible editor tabs or pull-only diagnostics may not mirror diagnostics in the background while interactive features (hover, completion, formatting, navigation) still work.
+- **Remote, VS Code Web, & Workspace Trust:** Remote hosts run with local extension storage; VS Code Web (`browser` entry) automatically uses `inMemory` because local `file://` storage is unavailable. `embedded-languages.include` and `embedded-languages.virtualDocumentStrategy` are application-scoped settings and are not controlled by workspace settings in untrusted workspaces.
+
+### Troubleshooting
+
+1. Verify an extension providing the embedded language (e.g., Python, TypeScript, Go) is installed and active.
+2. Open the **Output** panel and select **Embedded Languages** to check for rejected custom language patterns, strategy fallbacks, or provider errors.
+3. If an LSP does not attach under `"inMemory"`, switch `embedded-languages.virtualDocumentStrategy` to `"tempFiles"`.
 
 ## License
 
