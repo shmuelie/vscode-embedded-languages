@@ -39,6 +39,7 @@ export const activate = (context: vscode.ExtensionContext) => {
     context,
     parseLanguages(getConfiguredLanguages()),
     getConfiguredStrategy(),
+    outputChannel,
   );
   const languageFeatures = new EmbeddedLanguageFeatures(
     virtualDocs,
@@ -53,7 +54,20 @@ export const activate = (context: vscode.ExtensionContext) => {
         needsReconfigure = true;
       }
       if (event.affectsConfiguration(VIRTUAL_DOCUMENT_STRATEGY_CONFIG)) {
-        virtualDocs.setStrategy(getConfiguredStrategy());
+        const rawStrategy = vscode.workspace
+          .getConfiguration(packageJson.name)
+          .get(SUB_VIRTUAL_DOCUMENT_STRATEGY_CONFIG);
+        const parsedStrategy = parseVirtualDocumentStrategy(rawStrategy);
+        if (
+          typeof rawStrategy === "string" &&
+          rawStrategy.length > 0 &&
+          rawStrategy !== parsedStrategy
+        ) {
+          outputChannel.appendLine(
+            `[config] Unknown virtualDocumentStrategy "${rawStrategy}"; falling back to "${parsedStrategy}".`,
+          );
+        }
+        virtualDocs.setStrategy(parsedStrategy);
         needsReconfigure = true;
       }
       if (event.affectsConfiguration(LANGUAGE_FEATURES_CONFIG)) {

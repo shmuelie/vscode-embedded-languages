@@ -30,6 +30,7 @@
     "onLanguage:markdown"
   ],
   "main": "dist/extension.js",
+  "browser": "dist/extension.browser.js",
   "contributes": {
     "grammars": [
       {

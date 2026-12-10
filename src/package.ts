@@ -1,4 +1,5 @@
 import packageJson from "@package";
+import { HOST_LANGUAGE_IDS } from "./constants";
 import { InjectionGrammar, getEmbeddedScopeSuffix } from "./injection-grammar";
 import { Writable } from "./writable";
 
@@ -23,6 +24,7 @@ export class Package extends Writable {
   valueOf() {
     return {
       ...packageJson,
+      activationEvents: HOST_LANGUAGE_IDS.map((id) => `onLanguage:${id}`),
       contributes: {
         ...packageJson.contributes,
         grammars: this.#injectionGrammars.map((injectionGrammar) => ({
