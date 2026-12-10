@@ -131,6 +131,29 @@ describe("Language feature mappers", () => {
     );
     assert.equal(externalOp.hasUnsupportedOperations, true);
     assert.equal(externalOp.hostEdits.length, 0);
+
+    const outOfBoundsHostEdit = mapCodeActionEditEntries(
+      [
+        {
+          uriString: hostUri,
+          edits: [
+            {
+              range: {
+                start: { line: 0, character: 0 },
+                end: { line: 0, character: 4 },
+              },
+              newText: "bad",
+            },
+          ],
+        },
+      ],
+      1,
+      region,
+      virtualUri,
+      hostUri,
+    );
+    assert.equal(outOfBoundsHostEdit.hasUnsupportedOperations, true);
+    assert.equal(outOfBoundsHostEdit.hostEdits.length, 0);
   });
 
   it("validates navigation URI schemes and detects virtual-URI command args", () => {
@@ -143,7 +166,31 @@ describe("Language feature mappers", () => {
     );
     assert.equal(
       isAllowedNavigationUri(
+        {
+          scheme: "embedded-languages",
+          toString: () => "embedded-languages://other/region-1-ts.ts",
+        },
+        virtualUri,
+      ),
+      false,
+    );
+    assert.equal(
+      isAllowedNavigationUri(
         { scheme: "file", toString: () => "file:///a.ts" },
+        virtualUri,
+      ),
+      true,
+    );
+    assert.equal(
+      isAllowedNavigationUri(
+        { scheme: "vscode-vfs", toString: () => "vscode-vfs://github/a.ts" },
+        virtualUri,
+      ),
+      true,
+    );
+    assert.equal(
+      isAllowedNavigationUri(
+        { scheme: "git", toString: () => "git:/a.ts" },
         virtualUri,
       ),
       true,

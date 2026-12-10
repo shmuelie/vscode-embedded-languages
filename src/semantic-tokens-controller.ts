@@ -49,7 +49,6 @@ export class SemanticTokensController implements vscode.Disposable {
       vscode.languages.registerDocumentRangeSemanticTokensProvider(
         HOST_SELECTOR,
         {
-          onDidChangeSemanticTokens: this.#changedEmitter.event,
           provideDocumentRangeSemanticTokens: (document, range, token) =>
             this.#provideTokens(document, range, legend, token),
         },

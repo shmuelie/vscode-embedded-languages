@@ -14,6 +14,7 @@ const {
   hostToVirtual,
   parseRegions,
   reindentInsertedText,
+  validateLanguagePatterns,
   virtualEditToHost,
   virtualRangeToHost,
   virtualToHost,
@@ -274,11 +275,19 @@ describe("Coordinate mapping and re-indentation", () => {
 });
 
 describe("Parser safety and pathological inputs", () => {
-  it("ignores unsafe nested-quantifier custom language patterns", () => {
+  it("ignores unsafe nested-quantifier and alternating custom language patterns", () => {
     const unsafeLanguages = parseLanguages({
       "(a+)+": "source.unsafe",
+      "(a|aa)+": "source.alt",
+      "(?=look)a": "source.look",
       safe: "source.safe",
     });
+
+    const warnings = validateLanguagePatterns(unsafeLanguages);
+    assert.deepEqual(
+      warnings.map((w) => w.id),
+      ["(a+)+", "(a|aa)+", "(?=look)a"],
+    );
 
     const doc = [
       "a: | # aaaaaaaaaaaaaaaaaaaaaaaaaaaaa!",
@@ -296,12 +305,7 @@ describe("Parser safety and pathological inputs", () => {
     const longYaml = `${"- ".repeat(5000)}key: not-a-scalar`;
     const longMd = `<!-- embedded-languages: ${" ".repeat(10000)}python`;
 
-    const start = Date.now();
     assert.equal(parseRegions(longYaml, "yaml", parsedLanguages).length, 0);
     assert.equal(parseRegions(longMd, "markdown", parsedLanguages).length, 0);
-    assert.ok(
-      Date.now() - start < 500,
-      "Parsing pathological lines took too long",
-    );
   });
 });

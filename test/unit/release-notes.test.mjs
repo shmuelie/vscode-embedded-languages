@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   extractChangelogSection,
   parseReleaseTag,
+  resolveReleaseNotes,
 } from "../../scripts/release-notes.mjs";
 
 describe("Release notes and tag parsing", () => {
@@ -52,5 +53,26 @@ describe("Release notes and tag parsing", () => {
       "- Initial release",
     );
     assert.equal(extractChangelogSection(changelog, "9.9.9"), "");
+  });
+
+  it("requires changelog notes for stable releases when enforced while allowing prereleases", () => {
+    const changelog = "# Change Log\n\n## [Unreleased]\n\n- Pending\n";
+    assert.throws(
+      () =>
+        resolveReleaseNotes({
+          tag: "v0.2.0",
+          changelog,
+          requireChangelogForStable: true,
+        }),
+      /Missing or empty CHANGELOG\.md section/,
+    );
+
+    const pre = resolveReleaseNotes({
+      tag: "v0.2.0-pre.1",
+      changelog,
+      requireChangelogForStable: true,
+    });
+    assert.equal(pre.prerelease, true);
+    assert.equal(pre.hasChangelog, false);
   });
 });
