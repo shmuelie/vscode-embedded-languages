@@ -2,7 +2,7 @@
   "name": "embedded-languages",
   "version": "0.1.0",
   "displayName": "Embedded Languages",
-  "description": "Syntax highlighting and full language tooling within YAML block-scalars and Markdown code blocks.",
+  "description": "Syntax highlighting and interactive language tooling forwarded from installed providers within YAML block-scalars and Markdown code blocks.",
   "icon": "images/icon.png",
   "publisher": "shmuelie",
   "author": {
@@ -14,9 +14,12 @@
     "type": "git",
     "url": "https://github.com/shmuelie/vscode-embedded-languages.git"
   },
+  "bugs": {
+    "url": "https://github.com/shmuelie/vscode-embedded-languages/issues"
+  },
   "license": "MIT",
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.96.0"
   },
   "categories": [
     "Programming Languages"
@@ -27,6 +30,7 @@
     "onLanguage:markdown"
   ],
   "main": "dist/extension.js",
+  "browser": "dist/extension.browser.js",
   "contributes": {
     "grammars": [
       {
@@ -258,29 +262,30 @@
               "properties": {
                 "name": {
                   "type": "string",
-                  "description": "The name of the language"
+                  "description": "Canonical language name (defaults to the entry key)"
                 },
                 "scopeName": {
                   "type": "string",
-                  "description": "The language TextMate scope name"
+                  "description": "TextMate scope name used for build-time grammar generation"
                 },
                 "stripIndent": {
                   "type": "boolean",
-                  "description": "Ignore any indentation caused by nested properties in YAML block-scalars"
+                  "default": false,
+                  "description": "Build-time YAML TextMate grammar option to ignore extra indentation in nested properties (runtime extraction always strips base indentation)"
                 },
                 "languageId": {
                   "type": "string",
-                  "description": "VS Code language ID used for embedded language tooling (defaults to `name`)"
+                  "description": "VS Code language ID used for runtime embedded language tooling (defaults to `name`, or the entry key if `name` is omitted)"
                 }
               },
               "required": [
                 "scopeName"
               ],
-              "description": "The language identifier"
+              "description": "Language configuration keyed by the identifier/pattern matched in fence info strings or directive comments"
             }
           },
           "default": {},
-          "description": "An object where the key defines the language identifier and the value specifies the TextMate scope name or language configuration. Configures runtime language tooling dynamically; TextMate syntax highlighting grammars are generated at build time."
+          "description": "An object mapping a language identifier/pattern to a TextMate scopeName string or configuration object. Configures runtime language-tooling forwarding dynamically; TextMate syntax highlighting grammars are generated at build time."
         },
         "embedded-languages.virtualDocumentStrategy": {
           "type": "string",
@@ -290,8 +295,8 @@
             "inMemory"
           ],
           "enumDescriptions": [
-            "Materialize virtual documents as temporary file:// files in extension global storage for broadest LSP support (TypeScript, Python, C#, Go, Rust).",
-            "Serve virtual documents in memory via a custom URI scheme without writing temporary files to disk (fewer LSPs attach)."
+            "Materialize embedded regions as temporary file:// files in extension global storage for broadest LSP support (TypeScript, Python, C#, Go, Rust). Automatically falls back to inMemory in VS Code Web or when file storage is unavailable.",
+            "Serve embedded regions in memory via a custom URI scheme without writing temporary files to disk (fewer LSPs attach)."
           ],
           "default": "tempFiles",
           "description": "How embedded regions are exposed to VS Code language servers."
@@ -372,6 +377,10 @@
         "path": "./snippets/yaml.json"
       },
       {
+        "language": "github-actions-workflow",
+        "path": "./snippets/yaml.json"
+      },
+      {
         "language": "markdown",
         "path": "./snippets/markdown.json"
       }
@@ -381,7 +390,7 @@
     "@eslint/js": "^9.9.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "^22.10.0",
-    "@types/vscode": "^1.85.0",
+    "@types/vscode": "1.96.0",
     "@vscode/test-cli": "^0.0.10",
     "@vscode/test-electron": "^2.4.1",
     "@vscode/vsce": "^3.2.1",

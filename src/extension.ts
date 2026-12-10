@@ -39,6 +39,7 @@ export const activate = (context: vscode.ExtensionContext) => {
     context,
     parseLanguages(getConfiguredLanguages()),
     getConfiguredStrategy(),
+    outputChannel,
   );
   const languageFeatures = new EmbeddedLanguageFeatures(
     virtualDocs,
@@ -47,13 +48,32 @@ export const activate = (context: vscode.ExtensionContext) => {
 
   const configDisposable = vscode.workspace.onDidChangeConfiguration(
     (event) => {
+      let needsReconfigure = false;
       if (event.affectsConfiguration(INCLUDE_CONFIG)) {
         virtualDocs.updateLanguages(parseLanguages(getConfiguredLanguages()));
-        languageFeatures.reconfigure();
-      } else if (event.affectsConfiguration(VIRTUAL_DOCUMENT_STRATEGY_CONFIG)) {
-        virtualDocs.setStrategy(getConfiguredStrategy());
-        languageFeatures.reconfigure();
-      } else if (event.affectsConfiguration(LANGUAGE_FEATURES_CONFIG)) {
+        needsReconfigure = true;
+      }
+      if (event.affectsConfiguration(VIRTUAL_DOCUMENT_STRATEGY_CONFIG)) {
+        const rawStrategy = vscode.workspace
+          .getConfiguration(packageJson.name)
+          .get(SUB_VIRTUAL_DOCUMENT_STRATEGY_CONFIG);
+        const parsedStrategy = parseVirtualDocumentStrategy(rawStrategy);
+        if (
+          typeof rawStrategy === "string" &&
+          rawStrategy.length > 0 &&
+          rawStrategy !== parsedStrategy
+        ) {
+          outputChannel.appendLine(
+            `[config] Unknown virtualDocumentStrategy "${rawStrategy}"; falling back to "${parsedStrategy}".`,
+          );
+        }
+        virtualDocs.setStrategy(parsedStrategy);
+        needsReconfigure = true;
+      }
+      if (event.affectsConfiguration(LANGUAGE_FEATURES_CONFIG)) {
+        needsReconfigure = true;
+      }
+      if (needsReconfigure) {
         languageFeatures.reconfigure();
       }
     },

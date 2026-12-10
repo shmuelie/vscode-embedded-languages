@@ -113,7 +113,7 @@ export class MarkdownInjectionGrammar extends InjectionGrammar {
         4: { name: "fenced_code.block.language.markdown" },
         5: { name: "fenced_code.block.language.attributes.markdown" },
       },
-      end: "(^|\\G)(\\2|\\s{0,3})(\\3)\\s*$",
+      end: "(^|\\G)(\\2|\\s{0,3})(\\3(?:(?<=`)`*|(?<=~)~*))\\s*$",
       endCaptures: {
         3: { name: "punctuation.definition.markdown" },
       },
@@ -146,7 +146,7 @@ export class MarkdownInjectionGrammar extends InjectionGrammar {
             beginCaptures: {
               3: { name: "punctuation.definition.markdown" },
             },
-            end: `(^|\\G)${quotePrefix}(\\2|\\s{0,3})(\\3)\\s*$`,
+            end: `(^|\\G)${quotePrefix}(\\2|\\s{0,3})(\\3(?:(?<=\`)\`*|(?<=~)~*))\\s*$`,
             endCaptures: {
               3: { name: "punctuation.definition.markdown" },
             },

@@ -56,6 +56,31 @@ export const extractChangelogSection = (markdown, version) => {
   return collected.join("\n").trim();
 };
 
+/**
+ * @param {{ tag: string; changelog: string; requireChangelogForStable?: boolean }} options
+ */
+export const resolveReleaseNotes = ({
+  tag,
+  changelog,
+  requireChangelogForStable = false,
+}) => {
+  const parsed = parseReleaseTag(tag);
+  const notes = extractChangelogSection(changelog, parsed.version);
+  const hasChangelog = notes.length > 0;
+
+  if (requireChangelogForStable && !parsed.prerelease && !hasChangelog) {
+    throw new Error(
+      `Missing or empty CHANGELOG.md section for stable release '${parsed.version}'.`,
+    );
+  }
+
+  return {
+    ...parsed,
+    hasChangelog,
+    notes,
+  };
+};
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
@@ -73,28 +98,32 @@ if (
   const outPath = getArg("--out");
   const changelogPath = getArg("--changelog") ?? "CHANGELOG.md";
   const shellMode = args.includes("--shell");
+  const requireChangelogForStable = args.includes(
+    "--require-changelog-for-stable",
+  );
 
-  const parsed = parseReleaseTag(tag);
   const changelog = fs.existsSync(changelogPath)
     ? fs.readFileSync(changelogPath, "utf8")
     : "";
-  const section = extractChangelogSection(changelog, parsed.version);
+  const resolved = resolveReleaseNotes({
+    tag,
+    changelog,
+    requireChangelogForStable,
+  });
 
   if (outPath) {
-    fs.writeFileSync(outPath, section ? `${section}\n` : "", "utf8");
+    fs.writeFileSync(
+      outPath,
+      resolved.notes ? `${resolved.notes}\n` : "",
+      "utf8",
+    );
   }
 
   if (shellMode) {
-    process.stdout.write(`tag_version=${parsed.version}\n`);
-    process.stdout.write(`prerelease=${parsed.prerelease}\n`);
-    process.stdout.write(`has_changelog=${section.length > 0}\n`);
+    process.stdout.write(`tag_version=${resolved.version}\n`);
+    process.stdout.write(`prerelease=${resolved.prerelease}\n`);
+    process.stdout.write(`has_changelog=${resolved.hasChangelog}\n`);
   } else {
-    process.stdout.write(
-      JSON.stringify({
-        ...parsed,
-        hasChangelog: section.length > 0,
-        notes: section,
-      }) + "\n",
-    );
+    process.stdout.write(JSON.stringify(resolved) + "\n");
   }
 }

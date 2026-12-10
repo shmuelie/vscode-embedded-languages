@@ -19,15 +19,22 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
-  release:
+  build:
     needs: ci
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      is_dispatch: ${{ steps.meta.outputs.is_dispatch }}
+      has_changelog: ${{ steps.meta.outputs.has_changelog }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -57,7 +64,7 @@ jobs:
             fi
           fi
 
-          META_JSON="$(node scripts/release-notes.mjs --tag "$TAG" --out release-notes.md)"
+          META_JSON="$(node scripts/release-notes.mjs --tag "$TAG" --out release-notes.md --require-changelog-for-stable)"
           TAG_VERSION="$(node -e "console.log(JSON.parse(process.argv[1]).version)" "$META_JSON")"
           TAG_PRERELEASE="$(node -e "console.log(JSON.parse(process.argv[1]).prerelease)" "$META_JSON")"
           HAS_CHANGELOG="$(node -e "console.log(JSON.parse(process.argv[1]).hasChangelog)" "$META_JSON")"
@@ -79,43 +86,92 @@ jobs:
       - run: npm run build
 
       - name: Package VSIX
+        env:
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.prerelease }}
         run: |
           set -euo pipefail
-          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+          if [ "$IS_PRERELEASE" = "true" ]; then
             npm run package:pre
           else
             npm run package
           fi
-          VSIX="embedded-languages-${{ steps.meta.outputs.version }}.vsix"
+          VSIX="embedded-languages-${PKG_VERSION}.vsix"
           sha256sum "$VSIX" > "${VSIX}.sha256"
 
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-artifacts
+          path: |
+            embedded-languages-*.vsix
+            embedded-languages-*.vsix.sha256
+            release-notes.md
+          if-no-files-found: error
+
+  github-release:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: github-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-artifacts
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          PKG_VERSION: ${{ needs.build.outputs.version }}
+          IS_PRERELEASE: ${{ needs.build.outputs.prerelease }}
+          IS_DISPATCH: ${{ needs.build.outputs.is_dispatch }}
+          HAS_CHANGELOG: ${{ needs.build.outputs.has_changelog }}
+          TARGET_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          TAG="${{ steps.meta.outputs.tag }}"
-          VSIX="embedded-languages-${{ steps.meta.outputs.version }}.vsix"
-          ARGS=("$TAG" "$VSIX" "${VSIX}.sha256" "--title" "$TAG" "--generate-notes")
+          VSIX="embedded-languages-${PKG_VERSION}.vsix"
+          ARGS=("$TAG" "$VSIX" "${VSIX}.sha256" "--repo" "$GITHUB_REPOSITORY" "--title" "$TAG" "--generate-notes")
 
-          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+          if [ "$IS_PRERELEASE" = "true" ]; then
             ARGS+=("--prerelease")
           fi
-          if [ "${{ steps.meta.outputs.is_dispatch }}" = "true" ]; then
-            ARGS+=("--target" "${{ github.sha }}")
+          if [ "$IS_DISPATCH" = "true" ]; then
+            ARGS+=("--target" "$TARGET_SHA")
           else
             ARGS+=("--verify-tag")
           fi
-          if [ "${{ steps.meta.outputs.has_changelog }}" = "true" ]; then
+          if [ "$HAS_CHANGELOG" = "true" ]; then
             NOTES="$(cat release-notes.md)"
             ARGS+=("--notes" "$NOTES")
           fi
 
           gh release create "${ARGS[@]}"
 
+  publish-marketplace:
+    needs: [build, github-release]
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-artifacts
       - name: Publish to VS Code Marketplace
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          PKG_VERSION: ${{ needs.build.outputs.version }}
+          IS_PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           set -euo pipefail
           if [ -z "$VSCE_PAT" ]; then
@@ -124,16 +180,36 @@ jobs:
             exit 0
           fi
 
-          VSIX="embedded-languages-${{ steps.meta.outputs.version }}.vsix"
+          VSIX="embedded-languages-${PKG_VERSION}.vsix"
           ARGS=("--packagePath" "$VSIX" "--no-dependencies" "--skip-duplicate")
-          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+          if [ "$IS_PRERELEASE" = "true" ]; then
             ARGS+=("--pre-release")
           fi
           npx vsce publish "${ARGS[@]}"
 
+  publish-openvsx:
+    needs: [build, github-release]
+    runs-on: ubuntu-latest
+    environment: openvsx
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-artifacts
       - name: Publish to Open VSX
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          PKG_VERSION: ${{ needs.build.outputs.version }}
+          IS_PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           set -euo pipefail
           if [ -z "$OVSX_PAT" ]; then
@@ -142,9 +218,9 @@ jobs:
             exit 0
           fi
 
-          VSIX="embedded-languages-${{ steps.meta.outputs.version }}.vsix"
+          VSIX="embedded-languages-${PKG_VERSION}.vsix"
           ARGS=("--packagePath" "$VSIX" "--no-dependencies" "--skip-duplicate")
-          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+          if [ "$IS_PRERELEASE" = "true" ]; then
             ARGS+=("--pre-release")
           fi
           npx ovsx publish "${ARGS[@]}"

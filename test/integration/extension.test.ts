@@ -146,6 +146,107 @@ suite("Embedded Languages Extension Host", () => {
     }
   });
 
+  test("forwards signature help, formatting, document highlights, code actions, and inlay hints", async () => {
+    const doc = await vscode.workspace.openTextDocument({
+      language: "markdown",
+      content: [
+        "# Providers",
+        "",
+        "```ts",
+        "function add(a: number, b: number) { return a + b; }",
+        "const sum = add(1, 2);",
+        "const   messy=sum;",
+        "```",
+      ].join("\n"),
+    });
+    await vscode.window.showTextDocument(doc);
+
+    const ext = vscode.extensions.getExtension("shmuelie.embedded-languages");
+    assert.ok(ext);
+    await ext.activate();
+
+    const sigHelp = await waitFor(
+      () =>
+        vscode.commands.executeCommand<vscode.SignatureHelp>(
+          "vscode.executeSignatureHelpProvider",
+          doc.uri,
+          new vscode.Position(4, 19),
+        ),
+      (res) => Boolean(res && res.signatures.length > 0),
+    );
+    assert.ok(
+      sigHelp && sigHelp.signatures.length > 0,
+      "Expected signature help inside Markdown ts block",
+    );
+
+    const highlights = await waitFor(
+      () =>
+        vscode.commands.executeCommand<vscode.DocumentHighlight[]>(
+          "vscode.executeDocumentHighlights",
+          doc.uri,
+          new vscode.Position(4, 6),
+        ),
+      (res) => Array.isArray(res) && res.length >= 2,
+    );
+    assert.ok(
+      highlights && highlights.length >= 2,
+      "Expected document highlights for sum across lines 4 and 5",
+    );
+    assert.ok(
+      highlights.every((h) => h.range.start.line >= 3 && h.range.end.line <= 5),
+      "Expected document highlights mapped inside Markdown ts region",
+    );
+
+    const formatEdits = await waitFor(
+      () =>
+        vscode.commands.executeCommand<vscode.TextEdit[]>(
+          "vscode.executeFormatRangeProvider",
+          doc.uri,
+          new vscode.Range(5, 0, 5, 18),
+          { tabSize: 2, insertSpaces: true },
+        ),
+      (res) => Array.isArray(res) && res.length > 0,
+    );
+    assert.ok(
+      formatEdits && formatEdits.length > 0,
+      "Expected formatting edits inside Markdown ts block",
+    );
+    assert.ok(
+      formatEdits.every(
+        (e) => e.range.start.line >= 3 && e.range.end.line <= 5,
+      ),
+      "Expected formatting edits mapped inside Markdown ts region",
+    );
+
+    const codeActions = await waitFor(
+      () =>
+        vscode.commands.executeCommand<(vscode.Command | vscode.CodeAction)[]>(
+          "vscode.executeCodeActionProvider",
+          doc.uri,
+          new vscode.Range(3, 0, 5, 18),
+        ),
+      (res) => Array.isArray(res),
+    );
+    assert.ok(
+      Array.isArray(codeActions),
+      "Expected code action query to succeed without throwing",
+    );
+
+    const inlayHints = await waitFor(
+      () =>
+        vscode.commands.executeCommand<vscode.InlayHint[]>(
+          "vscode.executeInlayHintProvider",
+          doc.uri,
+          new vscode.Range(3, 0, 5, 18),
+        ),
+      (res) => Array.isArray(res),
+    );
+    assert.ok(
+      Array.isArray(inlayHints),
+      "Expected inlay hints query to succeed without throwing",
+    );
+  });
+
   test("forwards hover in YAML block scalars and supports inMemory strategy", async () => {
     const doc = await vscode.workspace.openTextDocument({
       language: "yaml",

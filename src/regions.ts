@@ -42,24 +42,154 @@ const sanitizeSegment = (value: string) =>
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const NESTED_QUANTIFIER_RE = /\([^)]*[+*][^)]*\)[+*?{]/;
-const ADJACENT_QUANTIFIER_RE = /(?<!\\)([+*?]|{\d+,?\d*})[ \t]*[+*?]/;
 const MAX_LANGUAGE_PATTERN_LENGTH = 128;
 const MAX_LANGUAGE_TOKEN_LENGTH = 64;
+const MAX_GROUP_DEPTH = 3;
 
-const isSafeLanguagePattern = (pattern: string): boolean => {
+const validateLanguagePattern = (pattern: string): string | undefined => {
   if (pattern.length === 0 || pattern.length > MAX_LANGUAGE_PATTERN_LENGTH) {
-    return false;
+    return `pattern length must be between 1 and ${MAX_LANGUAGE_PATTERN_LENGTH}`;
   }
-  return (
-    !NESTED_QUANTIFIER_RE.test(pattern) && !ADJACENT_QUANTIFIER_RE.test(pattern)
-  );
+
+  const stack: Array<{ hasAlt: boolean; hasQuant: boolean }> = [];
+  let inClass = false;
+  let prevWasQuantifier = false;
+
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (ch === "\\") {
+      if (i + 1 >= pattern.length) {
+        return "trailing escape";
+      }
+      const next = pattern[i + 1];
+      if (!inClass && next >= "1" && next <= "9") {
+        return "backreferences are not allowed";
+      }
+      i++;
+      prevWasQuantifier = false;
+      continue;
+    }
+
+    if (inClass) {
+      if (ch === "]") {
+        inClass = false;
+      }
+      continue;
+    }
+
+    if (ch === "[") {
+      inClass = true;
+      prevWasQuantifier = false;
+      continue;
+    }
+
+    if (ch === "(") {
+      if (
+        pattern.startsWith("(?=", i) ||
+        pattern.startsWith("(?!", i) ||
+        pattern.startsWith("(?<=", i) ||
+        pattern.startsWith("(?<!", i)
+      ) {
+        return "lookarounds are not allowed";
+      }
+      stack.push({ hasAlt: false, hasQuant: false });
+      if (stack.length > MAX_GROUP_DEPTH) {
+        return `group nesting exceeds ${MAX_GROUP_DEPTH}`;
+      }
+      prevWasQuantifier = false;
+      continue;
+    }
+
+    if (ch === "|") {
+      if (stack.length > 0) {
+        stack[stack.length - 1].hasAlt = true;
+      }
+      prevWasQuantifier = false;
+      continue;
+    }
+
+    if (ch === ")") {
+      const group = stack.pop();
+      if (!group) {
+        return "unmatched closing parenthesis";
+      }
+      const next = pattern[i + 1];
+      const quantified =
+        next === "+" || next === "*" || next === "?" || next === "{";
+      if (quantified) {
+        if (group.hasQuant || group.hasAlt) {
+          return "nested quantifier or quantified alternation";
+        }
+        if (stack.length > 0) {
+          stack[stack.length - 1].hasQuant = true;
+        }
+      } else if (group.hasQuant && stack.length > 0) {
+        stack[stack.length - 1].hasQuant = true;
+      }
+      prevWasQuantifier = false;
+      continue;
+    }
+
+    if (ch === "+" || ch === "*" || ch === "?") {
+      if (prevWasQuantifier) {
+        return "adjacent quantifiers";
+      }
+      if (stack.length > 0) {
+        stack[stack.length - 1].hasQuant = true;
+      }
+      prevWasQuantifier = true;
+      continue;
+    }
+
+    if (ch === "{") {
+      const braceMatch = /^\{\d+(?:,\d*)?\}/.exec(pattern.slice(i));
+      if (braceMatch) {
+        if (prevWasQuantifier) {
+          return "adjacent quantifiers";
+        }
+        if (stack.length > 0) {
+          stack[stack.length - 1].hasQuant = true;
+        }
+        i += braceMatch[0].length - 1;
+        prevWasQuantifier = true;
+        continue;
+      }
+    }
+
+    prevWasQuantifier = false;
+  }
+
+  try {
+    new RegExp(`^(?:${pattern})$`, "i");
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+
+  return undefined;
+};
+
+export interface LanguagePatternWarning {
+  id: string;
+  reason: string;
+}
+
+export const validateLanguagePatterns = (
+  languages: Languages,
+): LanguagePatternWarning[] => {
+  const warnings: LanguagePatternWarning[] = [];
+  for (const id of Object.keys(languages)) {
+    const reason = validateLanguagePattern(id);
+    if (reason) {
+      warnings.push({ id, reason });
+    }
+  }
+  return warnings;
 };
 
 const compileLanguages = (languages: Languages): CompiledLanguage[] => {
   const compiled: CompiledLanguage[] = [];
   for (const [id, entry] of Object.entries(languages)) {
-    if (!isSafeLanguagePattern(id)) {
+    if (validateLanguagePattern(id)) {
       continue;
     }
     try {
@@ -182,6 +312,7 @@ const parseYamlBlockHeader = (
 ):
   | {
       headerIndent: number;
+      effectiveIndent: number;
       indentDigit?: number;
       trailingComment?: string;
     }
@@ -192,6 +323,7 @@ const parseYamlBlockHeader = (
     return undefined;
   }
 
+  let effectiveIndent = headerIndent;
   while (rest.startsWith("-")) {
     const afterDash = rest.slice(1);
     if (afterDash.length === 0) {
@@ -201,7 +333,10 @@ const parseYamlBlockHeader = (
     if (afterDash[0] !== " " && afterDash[0] !== "\t") {
       break;
     }
-    rest = afterDash.replace(/^[ \t]+/, "");
+    const wsMatch = /^[ \t]+/.exec(afterDash);
+    const wsLen = wsMatch ? wsMatch[0].length : 0;
+    effectiveIndent += 1 + wsLen;
+    rest = afterDash.slice(wsLen);
   }
 
   rest = stripYamlKeyAndTag(rest);
@@ -212,6 +347,7 @@ const parseYamlBlockHeader = (
 
   return {
     headerIndent,
+    effectiveIndent,
     indentDigit: tailMatch[2] ? Number(tailMatch[2]) : undefined,
     trailingComment: tailMatch[4],
   };
@@ -251,7 +387,8 @@ const parseYamlLines = (
       continue;
     }
 
-    const { headerIndent, indentDigit, trailingComment } = headerMatch;
+    const { headerIndent, effectiveIndent, indentDigit, trailingComment } =
+      headerMatch;
 
     let targetLanguage: CompiledLanguage | undefined;
     if (trailingComment) {
@@ -265,7 +402,7 @@ const parseYamlLines = (
     }
 
     let baseIndentLen =
-      indentDigit !== undefined ? headerIndent + indentDigit : undefined;
+      indentDigit !== undefined ? effectiveIndent + indentDigit : undefined;
     let j = i + 1;
 
     if (baseIndentLen === undefined) {
@@ -570,6 +707,18 @@ const parseMarkdownLines = (
   return regions;
 };
 
+const HOST_PARSERS: Record<
+  "yaml" | "markdown",
+  (
+    lines: string[],
+    compiled: CompiledLanguage[],
+    eol: LineEnding,
+  ) => EmbeddedRegion[]
+> = {
+  yaml: parseYamlLines,
+  markdown: parseMarkdownLines,
+};
+
 const parseRegionLines = (
   lines: string[],
   hostLanguageId: string,
@@ -580,10 +729,7 @@ const parseRegionLines = (
   if (!spec) {
     return [];
   }
-  if (spec.parserFamily === "yaml") {
-    return parseYamlLines(lines, compiled, eol);
-  }
-  return parseMarkdownLines(lines, compiled, eol);
+  return HOST_PARSERS[spec.parserFamily](lines, compiled, eol);
 };
 
 export const parseRegions = (

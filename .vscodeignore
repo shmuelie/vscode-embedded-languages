@@ -1,6 +1,7 @@
 **
 
 !dist/extension.js
+!dist/extension.browser.js
 !syntaxes/
 !snippets/
 !images/icon.png

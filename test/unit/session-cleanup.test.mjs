@@ -27,6 +27,23 @@ describe("Session cleanup liveness", () => {
     );
   });
 
+  it("cleans up live-PID sessions past the absolute maximum age cap", () => {
+    const now = 1_700_000_000_000;
+    const ancientStart = now - 8 * ONE_DAY;
+    const meta = parseSessionMetadata(
+      JSON.stringify({
+        pid: 12345,
+        startedAt: ancientStart,
+        lastActiveAt: ancientStart,
+      }),
+    );
+    assert.ok(meta);
+    assert.equal(
+      shouldCleanupSessionDir(meta, ancientStart, now, ONE_DAY, () => true),
+      true,
+    );
+  });
+
   it("cleans up dead-process session directories past startup grace period", () => {
     const now = 1_700_000_000_000;
     const meta = { pid: 99999, startedAt: now - 120_000 };

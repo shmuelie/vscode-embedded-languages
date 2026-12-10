@@ -1,263 +1,25 @@
-import crypto from "crypto";
-import fs from "fs";
-import os from "os";
-import path from "path";
 import vscode from "vscode";
-import packageJson from "@package";
 import {
   DEFAULT_VIRTUAL_DOCUMENT_STRATEGY,
-  LANGUAGE_EXTENSIONS,
   Languages,
   VIRTUAL_DOCUMENT_SCHEME,
   VirtualDocumentStrategy,
 } from "./constants";
-import { EmbeddedRegion, parseRegions } from "./regions";
 import {
-  parseSessionMetadata,
-  shouldCleanupSessionDir,
-} from "./session-cleanup";
+  EmbeddedRegion,
+  parseRegions,
+  validateLanguagePatterns,
+} from "./regions";
+import { createTempFileBackend } from "./temp-file-backend";
+import {
+  VirtualDocumentBackend,
+  VirtualDocumentEntry,
+  VirtualDocumentLogger,
+  getHostDirName,
+  getRegionFileName,
+} from "./virtual-document-types";
 
-export interface VirtualDocumentEntry {
-  hostUri: vscode.Uri;
-  hostUriString: string;
-  virtualUri: vscode.Uri;
-  virtualUriString: string;
-  tempPath?: string;
-  regionKey: string;
-  region: EmbeddedRegion;
-  lastContent: string;
-}
-
-const normalizeFsPath = (fsPath: string) =>
-  process.platform === "win32" ? fsPath.toLowerCase() : fsPath;
-
-const getHostDirName = (hostUriString: string): string =>
-  crypto.createHash("sha1").update(hostUriString).digest("hex").slice(0, 12);
-
-const getRegionFileName = (region: EmbeddedRegion): string => {
-  const ext = LANGUAGE_EXTENSIONS[region.languageId] ?? "txt";
-  return `region-${region.key}.${ext}`;
-};
-
-interface VirtualDocumentBackend extends vscode.Disposable {
-  isVirtualUri(uri: vscode.Uri): boolean;
-  ensureEntry(
-    hostDocument: vscode.TextDocument,
-    region: EmbeddedRegion,
-    existing?: VirtualDocumentEntry,
-  ): Promise<VirtualDocumentEntry>;
-  removeEntry(entry: VirtualDocumentEntry): void;
-  releaseHost(hostUriString: string): void;
-}
-
-const SESSION_METADATA_FILE = ".session.json";
-const MAX_STALE_SESSION_AGE_MS = 24 * 60 * 60 * 1000;
-
-class TempFileBackend implements VirtualDocumentBackend {
-  readonly #baseDir: string;
-  readonly #sessionDir: string;
-  readonly #normalizedSessionPrefix: string;
-  readonly #syncLocks = new Map<string, Promise<void>>();
-
-  constructor(context: vscode.ExtensionContext) {
-    const storageRoot =
-      context.globalStorageUri?.fsPath ??
-      path.join(os.tmpdir(), packageJson.name);
-    this.#baseDir = path.join(storageRoot, "virtual");
-    this.#sessionDir = path.join(
-      this.#baseDir,
-      `session-${process.pid}-${Date.now()}`,
-    );
-    this.#normalizedSessionPrefix = normalizeFsPath(
-      this.#sessionDir + path.sep,
-    );
-
-    fs.mkdirSync(this.#sessionDir, { recursive: true, mode: 0o700 });
-    fs.writeFileSync(
-      path.join(this.#sessionDir, SESSION_METADATA_FILE),
-      JSON.stringify({ pid: process.pid, startedAt: Date.now() }),
-      { encoding: "utf8", mode: 0o600 },
-    );
-    this.#cleanupStaleSessions();
-  }
-
-  isVirtualUri(uri: vscode.Uri): boolean {
-    if (uri.scheme !== "file") {
-      return false;
-    }
-    return normalizeFsPath(uri.fsPath).startsWith(
-      this.#normalizedSessionPrefix,
-    );
-  }
-
-  async ensureEntry(
-    hostDocument: vscode.TextDocument,
-    region: EmbeddedRegion,
-    existing?: VirtualDocumentEntry,
-  ): Promise<VirtualDocumentEntry> {
-    const hostUriString = hostDocument.uri.toString();
-    const tempPath =
-      existing?.tempPath ??
-      path.join(
-        this.#sessionDir,
-        getHostDirName(hostUriString),
-        getRegionFileName(region),
-      );
-    const virtualUri = existing?.virtualUri ?? vscode.Uri.file(tempPath);
-    const virtualUriString =
-      existing?.virtualUriString ?? virtualUri.toString();
-
-    let actualContent = region.content;
-    await this.#runSerialized(virtualUriString, async () => {
-      fs.mkdirSync(path.dirname(tempPath), { recursive: true, mode: 0o700 });
-      const alreadyOpen = vscode.workspace.textDocuments.some(
-        (doc) => doc.uri.toString() === virtualUriString,
-      );
-
-      if (
-        !alreadyOpen &&
-        (!existing || existing.lastContent !== region.content)
-      ) {
-        fs.writeFileSync(tempPath, region.content, {
-          encoding: "utf8",
-          mode: 0o600,
-        });
-      }
-
-      let vdoc = await vscode.workspace.openTextDocument(virtualUri);
-      const currentText = vdoc.getText().replace(/\r\n/g, "\n");
-      if (currentText !== region.content) {
-        const edit = new vscode.WorkspaceEdit();
-        const lastLine = Math.max(0, vdoc.lineCount - 1);
-        const lastChar = vdoc.lineAt(lastLine).text.length;
-        edit.replace(
-          virtualUri,
-          new vscode.Range(0, 0, lastLine, lastChar),
-          region.content,
-        );
-        const applied = await vscode.workspace.applyEdit(edit);
-        if (!applied) {
-          throw new Error(
-            `Failed to apply virtual document edit for ${virtualUriString}`,
-          );
-        }
-        if (vdoc.isDirty) {
-          const saved = await vdoc.save();
-          if (!saved) {
-            throw new Error(
-              `Failed to save virtual document ${virtualUriString}`,
-            );
-          }
-        }
-      }
-
-      if (vdoc.languageId !== region.languageId) {
-        vdoc = await vscode.languages.setTextDocumentLanguage(
-          vdoc,
-          region.languageId,
-        );
-      }
-
-      actualContent = vdoc.getText().replace(/\r\n/g, "\n");
-    });
-
-    return {
-      hostUri: hostDocument.uri,
-      hostUriString,
-      virtualUri,
-      virtualUriString,
-      tempPath,
-      regionKey: region.key,
-      region,
-      lastContent: actualContent,
-    };
-  }
-
-  removeEntry(entry: VirtualDocumentEntry) {
-    if (!entry.tempPath) {
-      return;
-    }
-    try {
-      fs.rmSync(entry.tempPath, { force: true });
-    } catch {
-      // Best-effort cleanup
-    }
-  }
-
-  releaseHost(hostUriString: string) {
-    const hostDir = path.join(this.#sessionDir, getHostDirName(hostUriString));
-    try {
-      fs.rmSync(hostDir, { recursive: true, force: true });
-    } catch {
-      // Best-effort cleanup
-    }
-  }
-
-  async #runSerialized(key: string, fn: () => Promise<void>): Promise<void> {
-    const prev = this.#syncLocks.get(key) ?? Promise.resolve();
-    const next = prev.then(fn, fn);
-    this.#syncLocks.set(key, next);
-    try {
-      await next;
-    } finally {
-      if (this.#syncLocks.get(key) === next) {
-        this.#syncLocks.delete(key);
-      }
-    }
-  }
-
-  #cleanupStaleSessions() {
-    try {
-      const entries = fs.readdirSync(this.#baseDir, { withFileTypes: true });
-      const now = Date.now();
-      for (const entry of entries) {
-        if (!entry.isDirectory() || !entry.name.startsWith("session-")) {
-          continue;
-        }
-        const fullPath = path.join(this.#baseDir, entry.name);
-        if (fullPath === this.#sessionDir) {
-          continue;
-        }
-        try {
-          const stat = fs.statSync(fullPath);
-          let meta;
-          try {
-            const rawMeta = fs.readFileSync(
-              path.join(fullPath, SESSION_METADATA_FILE),
-              "utf8",
-            );
-            meta = parseSessionMetadata(rawMeta);
-          } catch {
-            meta = undefined;
-          }
-
-          if (
-            shouldCleanupSessionDir(
-              meta,
-              stat.mtimeMs,
-              now,
-              MAX_STALE_SESSION_AGE_MS,
-            )
-          ) {
-            fs.rmSync(fullPath, { recursive: true, force: true });
-          }
-        } catch {
-          // Ignore races with other windows
-        }
-      }
-    } catch {
-      // Ignore missing directory
-    }
-  }
-
-  dispose() {
-    try {
-      fs.rmSync(this.#sessionDir, { recursive: true, force: true });
-    } catch {
-      // Best-effort cleanup
-    }
-  }
-}
+export type { VirtualDocumentEntry } from "./virtual-document-types";
 
 class InMemoryBackend
   implements VirtualDocumentBackend, vscode.TextDocumentContentProvider
@@ -293,8 +55,11 @@ class InMemoryBackend
 
     await this.#runSerialized(virtualUriString, async () => {
       const changed = this.#contents.get(virtualUriString) !== region.content;
+      const alreadyOpen = vscode.workspace.textDocuments.some(
+        (doc) => doc.uri.toString() === virtualUriString,
+      );
       this.#contents.set(virtualUriString, region.content);
-      if (changed && existing) {
+      if (changed && (existing || alreadyOpen)) {
         this.#onDidChangeEmitter.fire(virtualUri);
       }
 
@@ -352,6 +117,7 @@ class InMemoryBackend
 
 export class VirtualDocumentManager implements vscode.Disposable {
   readonly #context: vscode.ExtensionContext;
+  readonly #log: VirtualDocumentLogger;
   readonly #regionCache = new Map<
     string,
     { version: number; regions: EmbeddedRegion[] }
@@ -362,8 +128,13 @@ export class VirtualDocumentManager implements vscode.Disposable {
   >();
   readonly #virtualToEntry = new Map<string, VirtualDocumentEntry>();
   readonly #hostGenerations = new Map<string, number>();
+  readonly #hostSyncLocks = new Map<string, Promise<unknown>>();
+  readonly #inFlightBackendOps = new WeakMap<
+    VirtualDocumentBackend,
+    Set<Promise<unknown>>
+  >();
   readonly #inMemoryBackend: InMemoryBackend;
-  #tempFileBackend?: TempFileBackend;
+  #tempFileBackend?: VirtualDocumentBackend;
   #strategy: VirtualDocumentStrategy;
   #strategyGeneration = 0;
   #languages: Languages;
@@ -374,11 +145,14 @@ export class VirtualDocumentManager implements vscode.Disposable {
     context: vscode.ExtensionContext,
     languages: Languages,
     strategy: VirtualDocumentStrategy = DEFAULT_VIRTUAL_DOCUMENT_STRATEGY,
+    outputChannel?: vscode.OutputChannel,
   ) {
     this.#context = context;
+    this.#log = (message: string) => outputChannel?.appendLine(message);
     this.#languages = languages;
     this.#strategy = strategy;
     this.#inMemoryBackend = new InMemoryBackend();
+    this.#logPatternWarnings(languages);
 
     this.#disposables.push(
       vscode.workspace.registerTextDocumentContentProvider(
@@ -401,8 +175,11 @@ export class VirtualDocumentManager implements vscode.Disposable {
     );
 
     if (this.#strategy === "tempFiles") {
-      this.#tempFileBackend = new TempFileBackend(this.#context);
+      this.#activateTempFileBackendOrFallback();
     }
+    this.#log(
+      `[virtualDocs] Initialized with strategy "${this.#strategy}" (requested "${strategy}").`,
+    );
   }
 
   get strategy(): VirtualDocumentStrategy {
@@ -410,7 +187,8 @@ export class VirtualDocumentManager implements vscode.Disposable {
   }
 
   setStrategy(strategy: VirtualDocumentStrategy) {
-    if (strategy === this.#strategy) {
+    const previousStrategy = this.#strategy;
+    if (strategy === previousStrategy) {
       return;
     }
 
@@ -425,13 +203,30 @@ export class VirtualDocumentManager implements vscode.Disposable {
     this.#virtualToEntry.clear();
 
     if (this.#tempFileBackend && strategy !== "tempFiles") {
-      this.#tempFileBackend.dispose();
+      const oldTemp = this.#tempFileBackend;
       this.#tempFileBackend = undefined;
-    } else if (strategy === "tempFiles" && !this.#tempFileBackend) {
-      this.#tempFileBackend = new TempFileBackend(this.#context);
+      this.#drainAndDispose(oldTemp);
     }
 
     this.#strategy = strategy;
+    if (strategy === "tempFiles" && !this.#tempFileBackend) {
+      this.#activateTempFileBackendOrFallback();
+    }
+    this.#log(
+      `[virtualDocs] Switched strategy from "${previousStrategy}" to "${this.#strategy}" (requested "${strategy}").`,
+    );
+  }
+
+  #activateTempFileBackendOrFallback() {
+    const backend = createTempFileBackend(this.#context, this.#log);
+    if (!backend) {
+      this.#strategy = "inMemory";
+      this.#log(
+        "[virtualDocs] Temp-file storage is unavailable in this environment; falling back to inMemory strategy.",
+      );
+      return;
+    }
+    this.#tempFileBackend = backend;
   }
 
   #getActiveBackend(): VirtualDocumentBackend {
@@ -439,14 +234,49 @@ export class VirtualDocumentManager implements vscode.Disposable {
       return this.#inMemoryBackend;
     }
     if (!this.#tempFileBackend) {
-      this.#tempFileBackend = new TempFileBackend(this.#context);
+      this.#activateTempFileBackendOrFallback();
     }
-    return this.#tempFileBackend;
+    return this.#tempFileBackend ?? this.#inMemoryBackend;
+  }
+
+  #trackBackendOp<T>(
+    backend: VirtualDocumentBackend,
+    promise: Promise<T>,
+  ): Promise<T> {
+    let ops = this.#inFlightBackendOps.get(backend);
+    if (!ops) {
+      ops = new Set();
+      this.#inFlightBackendOps.set(backend, ops);
+    }
+    ops.add(promise);
+    return promise.finally(() => {
+      ops?.delete(promise);
+    });
+  }
+
+  #drainAndDispose(backend: VirtualDocumentBackend) {
+    const pending = Array.from(this.#inFlightBackendOps.get(backend) ?? []);
+    if (pending.length === 0) {
+      backend.dispose();
+      return;
+    }
+    void Promise.allSettled(pending).then(() => {
+      backend.dispose();
+    });
+  }
+
+  #logPatternWarnings(languages: Languages) {
+    for (const warning of validateLanguagePatterns(languages)) {
+      this.#log(
+        `[config] Ignoring custom language pattern "${warning.id}": ${warning.reason}.`,
+      );
+    }
   }
 
   updateLanguages(languages: Languages) {
     this.#languages = languages;
     this.#regionCache.clear();
+    this.#logPatternWarnings(languages);
   }
 
   isVirtualUri(uri: vscode.Uri): boolean {
@@ -491,7 +321,9 @@ export class VirtualDocumentManager implements vscode.Disposable {
   }
 
   invalidateDocument(uri: vscode.Uri) {
-    this.#regionCache.delete(uri.toString());
+    const key = uri.toString();
+    this.#regionCache.delete(key);
+    this.#hostGenerations.set(key, (this.#hostGenerations.get(key) ?? 0) + 1);
   }
 
   async #getAvailableLanguages(): Promise<Set<string>> {
@@ -511,28 +343,32 @@ export class VirtualDocumentManager implements vscode.Disposable {
     }
 
     const hostUriString = hostDocument.uri.toString();
+    const expectedVersion = hostDocument.version;
     const strategyGen = this.#strategyGeneration;
     const hostGen = this.#hostGenerations.get(hostUriString) ?? 0;
 
-    const available = await this.#getAvailableLanguages();
-    if (
+    const isStale = () =>
       strategyGen !== this.#strategyGeneration ||
       hostGen !== (this.#hostGenerations.get(hostUriString) ?? 0) ||
       hostDocument.isClosed ||
-      !available.has(region.languageId)
-    ) {
+      hostDocument.version !== expectedVersion;
+
+    const available = await this.#getAvailableLanguages();
+    if (isStale() || !available.has(region.languageId)) {
       return undefined;
     }
 
     const backend = this.#getActiveBackend();
     const existing = this.#hostToEntries.get(hostUriString)?.get(region.key);
-    const entry = await backend.ensureEntry(hostDocument, region, existing);
+    const entry = await this.#trackBackendOp(
+      backend,
+      backend.ensureEntry(hostDocument, region, existing),
+    );
+    if (!entry) {
+      return undefined;
+    }
 
-    if (
-      strategyGen !== this.#strategyGeneration ||
-      hostGen !== (this.#hostGenerations.get(hostUriString) ?? 0) ||
-      hostDocument.isClosed
-    ) {
+    if (isStale()) {
       backend.removeEntry(entry);
       return undefined;
     }
@@ -556,6 +392,30 @@ export class VirtualDocumentManager implements vscode.Disposable {
     }
 
     const hostUriString = hostDocument.uri.toString();
+    const prev = this.#hostSyncLocks.get(hostUriString) ?? Promise.resolve();
+    const current = prev.then(
+      () => this.#syncHostDocumentInner(hostDocument),
+      () => this.#syncHostDocumentInner(hostDocument),
+    );
+    this.#hostSyncLocks.set(hostUriString, current);
+    try {
+      return await current;
+    } finally {
+      if (this.#hostSyncLocks.get(hostUriString) === current) {
+        this.#hostSyncLocks.delete(hostUriString);
+      }
+    }
+  }
+
+  async #syncHostDocumentInner(
+    hostDocument: vscode.TextDocument,
+  ): Promise<VirtualDocumentEntry[]> {
+    if (this.isVirtualUri(hostDocument.uri) || hostDocument.isClosed) {
+      return [];
+    }
+
+    const hostUriString = hostDocument.uri.toString();
+    const expectedVersion = hostDocument.version;
     const strategyGen = this.#strategyGeneration;
     const hostGen = this.#hostGenerations.get(hostUriString) ?? 0;
     const regions = this.getRegions(hostDocument);
@@ -575,7 +435,8 @@ export class VirtualDocumentManager implements vscode.Disposable {
       if (
         strategyGen !== this.#strategyGeneration ||
         hostGen !== (this.#hostGenerations.get(hostUriString) ?? 0) ||
-        hostDocument.isClosed
+        hostDocument.isClosed ||
+        hostDocument.version !== expectedVersion
       ) {
         return [];
       }

@@ -11,9 +11,16 @@ import {
 import {
   STANDARD_SEMANTIC_TOKEN_MODIFIERS,
   STANDARD_SEMANTIC_TOKEN_TYPES,
+  VIRTUAL_DOCUMENT_SCHEME,
 } from "./constants";
 
-const SAFE_NAVIGATION_SCHEMES = new Set(["file", "untitled", "http", "https"]);
+const BLOCKED_NAVIGATION_SCHEMES = new Set([
+  "command",
+  "javascript",
+  "data",
+  "vbscript",
+  VIRTUAL_DOCUMENT_SCHEME,
+]);
 
 export interface UriLike {
   scheme: string;
@@ -31,7 +38,7 @@ export const isAllowedNavigationUri = (
   if (uri.toString() === virtualUriString) {
     return true;
   }
-  return SAFE_NAVIGATION_SCHEMES.has(uri.scheme);
+  return !BLOCKED_NAVIGATION_SCHEMES.has(uri.scheme.toLowerCase());
 };
 
 export const commandReferencesVirtualUri = (
@@ -97,7 +104,16 @@ export const mapCodeActionEditEntries = (
         hostEdits.push(virtualEditToHost(region, edit));
       }
     } else if (entry.uriString === hostUriString) {
-      hostEdits.push(...entry.edits);
+      for (const edit of entry.edits) {
+        if (
+          edit.range.start.line < region.startLine ||
+          edit.range.end.line > region.endLine
+        ) {
+          hasUnsupportedOperations = true;
+          continue;
+        }
+        hostEdits.push(edit);
+      }
     } else if (entry.edits.length > 0) {
       hasUnsupportedOperations = true;
     }

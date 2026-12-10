@@ -41,9 +41,29 @@ describe("Injection grammar generation", () => {
       "(^|\\G)(?:[ ]{0,3}(?:>[ ]?)+)?\\s*(<!--\\s*embedded-languages\\s*-->)",
     );
     assert.ok(mdObj.patterns[1].captures[2]);
+
+    const fencedPattern = mdObj.repository["fenced-code-blocks"].patterns[0];
+    assert.ok(fencedPattern.end.includes("(?<=`)`*"));
+    assert.ok(fencedPattern.end.includes("(?<=~)~*"));
+
+    // Simulate TextMate closing-fence backreference matching with JS RegExp
+    const simulateEnd = (indent, fence, candidate) => {
+      const escapedIndent = indent.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const escapedFence = fence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(
+        `^(?:${escapedIndent}|\\s{0,3})(${escapedFence}(?:(?<=\`)\`*|(?<=~)~*))\\s*$`,
+      );
+      return re.test(candidate);
+    };
+    assert.equal(simulateEnd("", "```", "```"), true);
+    assert.equal(simulateEnd("", "```", "`````"), true);
+    assert.equal(simulateEnd("", "````", "```"), false);
+    assert.equal(simulateEnd("", "```", "~~~"), false);
+    assert.equal(simulateEnd("", "```", "```~~~"), false);
+    assert.equal(simulateEnd("", "~~~", "~~~~"), true);
   });
 
-  it("builds package.json grammars with embeddedLanguages mappings", () => {
+  it("builds package.json grammars, activationEvents, and workflow snippets", () => {
     const grammars = [
       new YamlInjectionGrammar("source.yaml", parsedLanguages),
       new YamlInjectionGrammar(
@@ -55,6 +75,16 @@ describe("Injection grammar generation", () => {
 
     const pkg = new Package(grammars).valueOf();
     assert.equal(pkg.contributes.grammars.length, 3);
+    assert.deepEqual(pkg.activationEvents, [
+      "onLanguage:yaml",
+      "onLanguage:github-actions-workflow",
+      "onLanguage:markdown",
+    ]);
+    assert.ok(
+      pkg.contributes.snippets.some(
+        (s) => s.language === "github-actions-workflow",
+      ),
+    );
     assert.equal(
       pkg.contributes.grammars[0].embeddedLanguages[
         "meta.embedded.inline.typescript"

@@ -1,6 +1,7 @@
 export interface SessionMetadata {
   pid: number;
   startedAt: number;
+  lastActiveAt?: number;
 }
 
 export const isProcessAlive = (pid: number): boolean => {
@@ -28,7 +29,12 @@ export const parseSessionMetadata = (
       typeof parsed.startedAt === "number" &&
       Number.isFinite(parsed.startedAt)
     ) {
-      return { pid: parsed.pid, startedAt: parsed.startedAt };
+      const lastActiveAt =
+        typeof parsed.lastActiveAt === "number" &&
+        Number.isFinite(parsed.lastActiveAt)
+          ? parsed.lastActiveAt
+          : undefined;
+      return { pid: parsed.pid, startedAt: parsed.startedAt, lastActiveAt };
     }
   } catch {
     // Ignore malformed metadata
@@ -42,8 +48,16 @@ export const shouldCleanupSessionDir = (
   nowMs: number,
   maxAgeMs: number,
   checkAlive: (pid: number) => boolean = isProcessAlive,
+  absoluteMaxAgeMs: number = 7 * maxAgeMs,
 ): boolean => {
   if (meta) {
+    const lastActive = Math.max(
+      meta.lastActiveAt ?? meta.startedAt,
+      statMtimeMs,
+    );
+    if (nowMs - lastActive >= absoluteMaxAgeMs) {
+      return true;
+    }
     if (checkAlive(meta.pid)) {
       return false;
     }

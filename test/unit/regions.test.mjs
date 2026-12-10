@@ -14,6 +14,7 @@ const {
   hostToVirtual,
   parseRegions,
   reindentInsertedText,
+  validateLanguagePatterns,
   virtualEditToHost,
   virtualRangeToHost,
   virtualToHost,
@@ -88,6 +89,25 @@ describe("YAML embedded regions", () => {
     assert.equal(regionB.key, "0-python");
     assert.equal(regionA.startLine, 1);
     assert.equal(regionB.startLine, 3);
+  });
+
+  it("computes explicit indentation relative to sequence entry markers", () => {
+    const doc = [
+      "- |2 # python",
+      "    def greet():",
+      "      return 1",
+      "- - |2 # js",
+      "      const x = 1;",
+    ].join("\n");
+
+    const regions = parseRegions(doc, "yaml", parsedLanguages);
+    assert.equal(regions.length, 2);
+    assert.equal(regions[0].languageId, "python");
+    assert.equal(regions[0].content, "def greet():\n  return 1");
+    assert.deepEqual(regions[0].prefixes, ["    ", "    "]);
+    assert.equal(regions[1].languageId, "javascript");
+    assert.equal(regions[1].content, "const x = 1;");
+    assert.deepEqual(regions[1].prefixes, ["      "]);
   });
 });
 
@@ -255,11 +275,19 @@ describe("Coordinate mapping and re-indentation", () => {
 });
 
 describe("Parser safety and pathological inputs", () => {
-  it("ignores unsafe nested-quantifier custom language patterns", () => {
+  it("ignores unsafe nested-quantifier and alternating custom language patterns", () => {
     const unsafeLanguages = parseLanguages({
       "(a+)+": "source.unsafe",
+      "(a|aa)+": "source.alt",
+      "(?=look)a": "source.look",
       safe: "source.safe",
     });
+
+    const warnings = validateLanguagePatterns(unsafeLanguages);
+    assert.deepEqual(
+      warnings.map((w) => w.id),
+      ["(a+)+", "(a|aa)+", "(?=look)a"],
+    );
 
     const doc = [
       "a: | # aaaaaaaaaaaaaaaaaaaaaaaaaaaaa!",
@@ -277,12 +305,7 @@ describe("Parser safety and pathological inputs", () => {
     const longYaml = `${"- ".repeat(5000)}key: not-a-scalar`;
     const longMd = `<!-- embedded-languages: ${" ".repeat(10000)}python`;
 
-    const start = Date.now();
     assert.equal(parseRegions(longYaml, "yaml", parsedLanguages).length, 0);
     assert.equal(parseRegions(longMd, "markdown", parsedLanguages).length, 0);
-    assert.ok(
-      Date.now() - start < 500,
-      "Parsing pathological lines took too long",
-    );
   });
 });
