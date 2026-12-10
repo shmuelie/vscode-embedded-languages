@@ -293,8 +293,11 @@ class InMemoryBackend
 
     await this.#runSerialized(virtualUriString, async () => {
       const changed = this.#contents.get(virtualUriString) !== region.content;
+      const alreadyOpen = vscode.workspace.textDocuments.some(
+        (doc) => doc.uri.toString() === virtualUriString,
+      );
       this.#contents.set(virtualUriString, region.content);
-      if (changed && existing) {
+      if (changed && (existing || alreadyOpen)) {
         this.#onDidChangeEmitter.fire(virtualUri);
       }
 

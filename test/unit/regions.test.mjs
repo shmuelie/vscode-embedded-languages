@@ -89,6 +89,25 @@ describe("YAML embedded regions", () => {
     assert.equal(regionA.startLine, 1);
     assert.equal(regionB.startLine, 3);
   });
+
+  it("computes explicit indentation relative to sequence entry markers", () => {
+    const doc = [
+      "- |2 # python",
+      "    def greet():",
+      "      return 1",
+      "- - |2 # js",
+      "      const x = 1;",
+    ].join("\n");
+
+    const regions = parseRegions(doc, "yaml", parsedLanguages);
+    assert.equal(regions.length, 2);
+    assert.equal(regions[0].languageId, "python");
+    assert.equal(regions[0].content, "def greet():\n  return 1");
+    assert.deepEqual(regions[0].prefixes, ["    ", "    "]);
+    assert.equal(regions[1].languageId, "javascript");
+    assert.equal(regions[1].content, "const x = 1;");
+    assert.deepEqual(regions[1].prefixes, ["      "]);
+  });
 });
 
 describe("Markdown embedded regions", () => {

@@ -47,13 +47,19 @@ export const activate = (context: vscode.ExtensionContext) => {
 
   const configDisposable = vscode.workspace.onDidChangeConfiguration(
     (event) => {
+      let needsReconfigure = false;
       if (event.affectsConfiguration(INCLUDE_CONFIG)) {
         virtualDocs.updateLanguages(parseLanguages(getConfiguredLanguages()));
-        languageFeatures.reconfigure();
-      } else if (event.affectsConfiguration(VIRTUAL_DOCUMENT_STRATEGY_CONFIG)) {
+        needsReconfigure = true;
+      }
+      if (event.affectsConfiguration(VIRTUAL_DOCUMENT_STRATEGY_CONFIG)) {
         virtualDocs.setStrategy(getConfiguredStrategy());
-        languageFeatures.reconfigure();
-      } else if (event.affectsConfiguration(LANGUAGE_FEATURES_CONFIG)) {
+        needsReconfigure = true;
+      }
+      if (event.affectsConfiguration(LANGUAGE_FEATURES_CONFIG)) {
+        needsReconfigure = true;
+      }
+      if (needsReconfigure) {
         languageFeatures.reconfigure();
       }
     },

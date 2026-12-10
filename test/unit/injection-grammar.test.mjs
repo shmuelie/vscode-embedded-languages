@@ -41,6 +41,10 @@ describe("Injection grammar generation", () => {
       "(^|\\G)(?:[ ]{0,3}(?:>[ ]?)+)?\\s*(<!--\\s*embedded-languages\\s*-->)",
     );
     assert.ok(mdObj.patterns[1].captures[2]);
+
+    const fencedPattern = mdObj.repository["fenced-code-blocks"].patterns[0];
+    assert.ok(fencedPattern.end.includes("(?<=`)`*"));
+    assert.ok(fencedPattern.end.includes("(?<=~)~*"));
   });
 
   it("builds package.json grammars with embeddedLanguages mappings", () => {

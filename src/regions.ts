@@ -182,6 +182,7 @@ const parseYamlBlockHeader = (
 ):
   | {
       headerIndent: number;
+      effectiveIndent: number;
       indentDigit?: number;
       trailingComment?: string;
     }
@@ -192,6 +193,7 @@ const parseYamlBlockHeader = (
     return undefined;
   }
 
+  let effectiveIndent = headerIndent;
   while (rest.startsWith("-")) {
     const afterDash = rest.slice(1);
     if (afterDash.length === 0) {
@@ -201,7 +203,10 @@ const parseYamlBlockHeader = (
     if (afterDash[0] !== " " && afterDash[0] !== "\t") {
       break;
     }
-    rest = afterDash.replace(/^[ \t]+/, "");
+    const wsMatch = /^[ \t]+/.exec(afterDash);
+    const wsLen = wsMatch ? wsMatch[0].length : 0;
+    effectiveIndent += 1 + wsLen;
+    rest = afterDash.slice(wsLen);
   }
 
   rest = stripYamlKeyAndTag(rest);
@@ -212,6 +217,7 @@ const parseYamlBlockHeader = (
 
   return {
     headerIndent,
+    effectiveIndent,
     indentDigit: tailMatch[2] ? Number(tailMatch[2]) : undefined,
     trailingComment: tailMatch[4],
   };
@@ -251,7 +257,8 @@ const parseYamlLines = (
       continue;
     }
 
-    const { headerIndent, indentDigit, trailingComment } = headerMatch;
+    const { headerIndent, effectiveIndent, indentDigit, trailingComment } =
+      headerMatch;
 
     let targetLanguage: CompiledLanguage | undefined;
     if (trailingComment) {
@@ -265,7 +272,7 @@ const parseYamlLines = (
     }
 
     let baseIndentLen =
-      indentDigit !== undefined ? headerIndent + indentDigit : undefined;
+      indentDigit !== undefined ? effectiveIndent + indentDigit : undefined;
     let j = i + 1;
 
     if (baseIndentLen === undefined) {
