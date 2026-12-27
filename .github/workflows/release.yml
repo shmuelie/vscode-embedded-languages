@@ -21,7 +21,7 @@ jobs:
 
   build:
     needs: ci
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_LINUX == 'true' && '["self-hosted", "linux", "x64", "pve-z8"]' || '"ubuntu-latest"') }}
     permissions:
       contents: read
     outputs:
@@ -111,7 +111,7 @@ jobs:
 
   github-release:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_LINUX == 'true' && '["self-hosted", "linux", "x64", "pve-z8"]' || '"ubuntu-latest"') }}
     environment: github-release
     permissions:
       contents: write
@@ -151,7 +151,7 @@ jobs:
 
   publish-marketplace:
     needs: [build, github-release]
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_LINUX == 'true' && '["self-hosted", "linux", "x64", "pve-z8"]' || '"ubuntu-latest"') }}
     environment: marketplace
     permissions:
       contents: read
@@ -189,7 +189,7 @@ jobs:
 
   publish-openvsx:
     needs: [build, github-release]
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_LINUX == 'true' && '["self-hosted", "linux", "x64", "pve-z8"]' || '"ubuntu-latest"') }}
     environment: openvsx
     permissions:
       contents: read
