@@ -1,0 +1,44 @@
+name: Bug report
+description: Report an issue with syntax highlighting or embedded language features.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Describe what went wrong and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction sample
+      description: Provide a minimal YAML or Markdown snippet and steps to reproduce.
+      render: markdown
+    validations:
+      required: true
+  - type: dropdown
+    id: strategy
+    attributes:
+      label: Virtual document strategy
+      options:
+        - tempFiles (default)
+        - inMemory
+        - VS Code Web
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Extension version, VS Code version, OS, and installed language extensions for the embedded language.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output channel logs
+      description: Relevant lines from the "Embedded Languages" Output panel, if any.
+      render: text
+    validations:
+      required: false

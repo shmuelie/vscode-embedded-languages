@@ -8,7 +8,7 @@ Built-in TextMate grammars cover 60+ language aliases (50+ languages). Interacti
 
 Try the included [YAML example](example.yaml) or [Markdown example](example.md) in VS Code to test hover, completion, and directives.
 
-#### YAML
+### YAML
 
 To highlight a single block, place a comment with the language identifier next to the block identifier:
 
@@ -33,7 +33,7 @@ example: |
   plain text
 ```
 
-#### Markdown
+### Markdown
 
 To highlight a single fenced code block, place the language identifier after the opening fence (` ``` ` or `~~~`):
 
