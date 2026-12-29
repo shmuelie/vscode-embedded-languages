@@ -108,6 +108,7 @@ jobs:
             embedded-languages-*.vsix.sha256
             release-notes.md
           if-no-files-found: error
+          retention-days: 1
 
   github-release:
     needs: build
