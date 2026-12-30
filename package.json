@@ -1,7 +1,7 @@
 {
   "name": "embedded-languages",
-  "version": "0.2.0",
-  "displayName": "Embedded Languages",
+  "version": "0.2.1",
+  "displayName": "YAML & Markdown Embedded Languages",
   "description": "Syntax highlighting and interactive language tooling forwarded from installed providers within YAML block-scalars and Markdown code blocks.",
   "icon": "images/icon.png",
   "publisher": "shmuelie",
