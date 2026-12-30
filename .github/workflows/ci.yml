@@ -31,10 +31,10 @@ jobs:
         uses: GabrielBB/xvfb-action@b706e4e27b14669b486812790492dc50ca16b465 # v1.7
         with:
           run: npm run test:integration
-      - name: Run VS Code integration tests (minimum engine 1.96.0)
+      - name: Run VS Code integration tests (minimum engine 1.102.0)
         uses: GabrielBB/xvfb-action@b706e4e27b14669b486812790492dc50ca16b465 # v1.7
         with:
-          run: npm run test:integration -- --code-version 1.96.0
+          run: npm run test:integration -- --code-version 1.102.0
       - run: npm run package
 
   windows-test:
