@@ -1,0 +1,12 @@
+- name: Overview
+  href: index.md
+- name: YAML & GitHub Actions
+  href: yaml-and-github-actions.md
+- name: Markdown
+  href: markdown.md
+- name: Configuration & Strategies
+  href: configuration.md
+- name: Supported Languages
+  href: languages.md
+- name: Troubleshooting & Limitations
+  href: troubleshooting.md

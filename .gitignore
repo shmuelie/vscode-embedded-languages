@@ -6,3 +6,5 @@ out-test
 *.vsix.sha256
 release-notes.md
 stats.json
+docs/_site/
+_site/

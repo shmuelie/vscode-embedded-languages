@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#cardBg)"/>
+  <rect x="48" y="48" width="1104" height="534" rx="28" fill="#0f172a" fill-opacity="0.55" stroke="#334155" stroke-width="2"/>
+
+  <!-- Emblem -->
+  <g transform="translate(104, 155)">
+    <rect width="192" height="192" rx="36" fill="#1e293b" stroke="#334155" stroke-width="3"/>
+    <rect x="21" y="27" width="150" height="138" rx="18" fill="none" stroke="#334155" stroke-width="5"/>
+    <rect x="36" y="45" width="57" height="12" rx="6" fill="#94a3b8"/>
+    <rect x="36" y="69" width="120" height="78" rx="12" fill="#0f172a" stroke="url(#accent)" stroke-width="5"/>
+    <path d="M75 91.5 L57 108 L75 124.5" fill="none" stroke="#38bdf8" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M117 91.5 L135 108 L117 124.5" fill="none" stroke="#818cf8" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="102" y1="87" x2="90" y2="129" stroke="#e2e8f0" stroke-width="6.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Title & Description -->
+  <text x="348" y="220" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="64" font-weight="700" fill="#f8fafc">Embedded Languages</text>
+  <text x="348" y="272" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="28" font-weight="500" fill="#38bdf8">VS Code Extension</text>
+  <text x="348" y="334" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="26" fill="#cbd5e1">Syntax highlighting and interactive LSP tooling inside</text>
+  <text x="348" y="372" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="26" fill="#cbd5e1">YAML block-scalars and Markdown code blocks.</text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(348, 424)" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="20" font-weight="600">
+    <rect x="0" y="0" width="128" height="44" rx="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+    <text x="64" y="29" text-anchor="middle" fill="#e2e8f0">YAML</text>
+
+    <rect x="144" y="0" width="204" height="44" rx="22" fill="#1e293b" stroke="#818cf8" stroke-width="2"/>
+    <text x="246" y="29" text-anchor="middle" fill="#e2e8f0">GitHub Actions</text>
+
+    <rect x="364" y="0" width="164" height="44" rx="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+    <text x="446" y="29" text-anchor="middle" fill="#e2e8f0">Markdown</text>
+
+    <rect x="544" y="0" width="196" height="44" rx="22" fill="#1e293b" stroke="#818cf8" stroke-width="2"/>
+    <text x="642" y="29" text-anchor="middle" fill="#e2e8f0">50+ Languages</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="104" y="532" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="22" fill="#94a3b8">shmuelie.github.io/vscode-embedded-languages</text>
+</svg>
