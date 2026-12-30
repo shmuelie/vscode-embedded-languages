@@ -9,7 +9,14 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    ignores: ["dist/*", "out-test/*", ".vscode-test/*"],
+    ignores: [
+      "dist/*",
+      "out-test/*",
+      ".vscode-test/*",
+      "docs/_site/**",
+      "_site/**",
+      "docs/template/**",
+    ],
   },
   {
     languageOptions: {
