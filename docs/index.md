@@ -10,6 +10,11 @@ Get syntax highlighting and interactive language tooling—autocomplete, hover t
 
 Built-in TextMate grammars cover 60+ language aliases (50+ languages). Interactive tooling forwards requests to whatever compatible VS Code language extension is installed for the embedded language.
 
+## Install
+
+- Install from the [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=shmuelie.embedded-languages)
+- Or run `ext install shmuelie.embedded-languages` in VS Code Quick Open (`Ctrl+P` / `Cmd+P`)
+
 ## Quick Start
 
 ### YAML and GitHub Actions

@@ -39,7 +39,7 @@
       "_appTitle": "Embedded Languages",
       "_appLogoPath": "images/logo.svg",
       "_appFaviconPath": "images/favicon.ico",
-      "_appFooter": "MIT License · Shmuelie · <a href=\"https://github.com/shmuelie/vscode-embedded-languages\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a>",
+      "_appFooter": "MIT License · Shmuelie · <a href=\"https://github.com/shmuelie/vscode-embedded-languages\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub</a> · <a href=\"https://marketplace.visualstudio.com/items?itemName=shmuelie.embedded-languages\" target=\"_blank\" rel=\"noopener noreferrer\">VS Code Marketplace</a>",
       "_siteBaseUrl": "https://shmuelie.github.io/vscode-embedded-languages/",
       "_defaultDescription": "VS Code extension providing syntax highlighting and interactive language tooling inside YAML block-scalars and Markdown code blocks.",
       "_socialImagePath": "images/social-preview.png",
