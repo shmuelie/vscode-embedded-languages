@@ -151,11 +151,13 @@ jobs:
           gh release create "${ARGS[@]}"
 
   publish-marketplace:
+    if: vars.ENABLE_MARKETPLACE_PUBLISH == 'true'
     needs: [build, github-release]
     runs-on: ubuntu-latest
     environment: marketplace
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -168,32 +170,27 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-artifacts
-      - name: Publish to VS Code Marketplace
+      - name: Publish to VS Code Marketplace (OIDC)
         env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
           PKG_VERSION: ${{ needs.build.outputs.version }}
           IS_PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           set -euo pipefail
-          if [ -z "$VSCE_PAT" ]; then
-            echo "::notice::VSCE_PAT secret is not set; skipping VS Code Marketplace publish."
-            echo "- VS Code Marketplace publish skipped (\`VSCE_PAT\` secret not configured)." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-
           VSIX="embedded-languages-${PKG_VERSION}.vsix"
-          ARGS=("--packagePath" "$VSIX" "--no-dependencies" "--skip-duplicate")
+          ARGS=("--oidc" "--packagePath" "$VSIX" "--no-dependencies" "--skip-duplicate")
           if [ "$IS_PRERELEASE" = "true" ]; then
             ARGS+=("--pre-release")
           fi
           npx vsce publish "${ARGS[@]}"
 
   publish-openvsx:
+    if: vars.ENABLE_OPENVSX_PUBLISH == 'true'
     needs: [build, github-release]
     runs-on: ubuntu-latest
     environment: openvsx
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -206,21 +203,14 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-artifacts
-      - name: Publish to Open VSX
+      - name: Publish to Open VSX (OIDC)
         env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
           PKG_VERSION: ${{ needs.build.outputs.version }}
           IS_PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           set -euo pipefail
-          if [ -z "$OVSX_PAT" ]; then
-            echo "::notice::OVSX_PAT secret is not set; skipping Open VSX publish."
-            echo "- Open VSX publish skipped (\`OVSX_PAT\` secret not configured)." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-
           VSIX="embedded-languages-${PKG_VERSION}.vsix"
-          ARGS=("--packagePath" "$VSIX" "--no-dependencies" "--skip-duplicate")
+          ARGS=("--trusted-publishing" "--packagePath" "$VSIX" "--no-dependencies" "--skip-duplicate")
           if [ "$IS_PRERELEASE" = "true" ]; then
             ARGS+=("--pre-release")
           fi

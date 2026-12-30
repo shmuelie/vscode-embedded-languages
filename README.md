@@ -1,6 +1,6 @@
 # Embedded Languages
 
-Get syntax highlighting and interactive language tooling—autocomplete, hover tooltips, signature help, range formatting, go-to-definition, document highlights, code actions, inlay hints, semantic highlighting _(unreleased on `main`)_, and mirrored diagnostics—within YAML block-scalars (`yaml`, `github-actions-workflow`) and Markdown code blocks (`markdown`).
+Get syntax highlighting and interactive language tooling—autocomplete, hover tooltips, signature help, range formatting, go-to-definition, document highlights, code actions, inlay hints, semantic highlighting, and mirrored diagnostics—within YAML block-scalars (`yaml`, `github-actions-workflow`) and Markdown code blocks (`markdown`).
 
 Built-in TextMate grammars cover 60+ language aliases (50+ languages). Interactive tooling forwards requests to whatever compatible VS Code language extension is installed for the embedded language.
 

@@ -6,12 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - Forward LSP semantic highlighting tokens into embedded YAML block-scalars and Markdown code blocks (configurable via `embedded-languages.languageFeatures.semanticTokens`)
 - Add VS Code Web (`browser`) bundle with automatic fallback to the `inMemory` virtual document strategy when local file storage is unavailable
 - Log rejected custom language patterns, strategy switches, and virtual-document failures to the **Embedded Languages** Output Channel
 - Contribute YAML directive snippets to `github-actions-workflow` files
+- Add DocFX documentation site deployed to GitHub Pages
+- Migrate VS Code Marketplace and Open VSX release publishing to GitHub Actions OIDC trusted publishing
 
 ### Changed
 
@@ -36,5 +40,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - Configurable virtual document backing strategy (`tempFiles` and `inMemory`) via `embedded-languages.virtualDocumentStrategy`
 - YAML and Markdown directive snippets
 
-[unreleased]: https://github.com/shmuelie/vscode-embedded-languages/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/shmuelie/vscode-embedded-languages/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/shmuelie/vscode-embedded-languages/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/shmuelie/vscode-embedded-languages/releases/tag/v0.1.0
