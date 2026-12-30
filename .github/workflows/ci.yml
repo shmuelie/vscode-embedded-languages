@@ -28,11 +28,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Run VS Code integration tests (stable)
-        uses: GabrielBB/xvfb-action@86d97bde4a65fe9b290c0b3fb92c2c4ed0e5302d # v1
+        uses: GabrielBB/xvfb-action@b706e4e27b14669b486812790492dc50ca16b465 # v1.7
         with:
           run: npm run test:integration
       - name: Run VS Code integration tests (minimum engine 1.96.0)
-        uses: GabrielBB/xvfb-action@86d97bde4a65fe9b290c0b3fb92c2c4ed0e5302d # v1
+        uses: GabrielBB/xvfb-action@b706e4e27b14669b486812790492dc50ca16b465 # v1.7
         with:
           run: npm run test:integration -- --code-version 1.96.0
       - run: npm run package
